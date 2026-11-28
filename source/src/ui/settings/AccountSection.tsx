@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import { accountOf, createAccount, deleteAccount, signIn, signOut, syncNow, USER_OK, cleanUser, type AccountState } from '../../core/account';
 import { fa } from '../../core/dates';
 import { Row, Section } from '../Panels';
+import { openProfile, ProfileRing } from '../ProfileRing';
+import { useStore } from '../../core/state';
+import { DEFAULT_PROFILE, profileDone } from '../../core/remote';
 
 const input = { height: 38, borderRadius: 10, border: '1px solid var(--line-2)', background: 'rgba(0,0,0,.25)', padding: '0 12px', fontSize: 14, width: '100%' } as const;
 
@@ -35,6 +38,8 @@ export function AccountSection() {
     try { const e = await f(); setMsg(e); if (!e) { setPass(''); setPass2(''); } } finally { setBusy(false); }
   };
 
+  const profile = useStore((st) => st.settings.profile);
+  const complete = profileDone({ ...DEFAULT_PROFILE, ...profile }) >= 1;
   if (acc === undefined) return null;
   const u = cleanUser(user);
   const userBad = !!user && !USER_OK.test(u);
@@ -47,8 +52,14 @@ export function AccountSection() {
       {acc ? (
         <>
           <Row label="حساب" hint={acc.error ?? (acc.last ? `آخرین همگام‌سازی: ${ago(acc.last)}` : 'هنوز همگام نشده')}>
-            <b dir="ltr" style={{ fontSize: 15 }}>{acc.user}</b>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <ProfileRing size={40} onClick={openProfile} />
+              <b dir="ltr" style={{ fontSize: 15 }}>{acc.user}</b>
+            </span>
           </Row>
+          {!complete && (
+            <p className="acc-nudge">پروفایلت هنوز کامل نیست؛ چند انتخاب یک‌لمسی که اورآ را به کارت نزدیک‌تر می‌کند. <button className="btn-link" onClick={openProfile}>کامل کردن پروفایل</button></p>
+          )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn btn-accent" disabled={busy} onClick={() => void run(syncNow)}>{busy ? 'یک لحظه…' : 'همگام کن'}</button>
             <button className="btn" disabled={busy} onClick={() => void run(async () => { await signOut(); return null; })}>خروج از این دستگاه</button>

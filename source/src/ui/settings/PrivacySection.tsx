@@ -4,7 +4,7 @@ import { useStore } from '../../core/state';
 import { fa } from '../../core/dates';
 import { kvGet } from '../../core/kv';
 import {
-  ALL_CONSENT, DEFAULT_PRIVACY, DEFAULT_PROFILE, INTEREST_THEMES, NO_CONSENT, POETRY_INTEREST,
+  ALL_CONSENT, DEFAULT_PRIVACY, DEFAULT_PROFILE, INTEREST_THEMES, NO_CONSENT, POETRY_INTEREST, AGE_RANGES, ROLES, ENGLISH, WANTS, profileSteps,
   appVersion, eraseRemote, fetchPack, isNewer, sendFeedback, serverBase, setConsent, setPrivacy, setProfile, syncNow, termsOk, testServer,
   type Pack, type SentRecord,
 } from '../../core/remote';
@@ -14,6 +14,7 @@ import { Row, Section, Segmented } from '../Panels';
 import { Switch } from '../Legal';
 import { prayerLine, TONE_LABEL, weatherLine, type Tone } from '../../core/voice';
 import type { Weather } from '../../core/location';
+import { ProfileRing } from '../ProfileRing';
 
 const input = { height: 36, borderRadius: 10, border: '1px solid var(--line-2)', background: 'rgba(0,0,0,.25)', padding: '0 10px', fontSize: 13 } as const;
 const when = (t: number) => new Date(t).toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' });
@@ -147,18 +148,52 @@ export function ProfileSection() {
   const setSettings = useStore((s) => s.setSettings);
   const sampleW: Weather = { fetchedAt: 0, key: '', current: { temp: 13, feels: 12, code: 2, isDay: true, humidity: 50, wind: 10 }, daily: [{ date: '', code: 2, max: 16, min: 8 }, { date: '', code: 2, max: 17, min: 9 }] };
   const sample = (t: Tone) => t === 'numbers' ? '۱۳° · نیمه‌ابری · احساس ۱۲°' : `${weatherLine(sampleW, new Date(new Date().setHours(10)), t)} ${prayerLine('maghrib', new Date(Date.now() + 25 * 60_000), new Date(), t)}`;
+  const steps = profileSteps(prof);
+  const pick = (p: Partial<typeof prof>) => {
+    setProfile(p);
+    // no English yet: Ora's lines stay Persian
+    if (p.english === 'none') setSettings({ sentences: { ...useStore.getState().settings.sentences, lang: 'fa' } });
+    resync();
+  };
   const emailOk = !email.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email.trim());
   return (
-    <Section title="پروفایل من" hint={`روی همین مرورگر می‌ماند. علایقت باعث می‌شود جمله‌های مرتبط کمی بیشتر بیایند. ${shared ? 'اشتراک پروفایل روشن است؛ تغییرها فرستاده می‌شوند.' : 'فقط اگر «پروفایل من» را در حریم خصوصی روشن کنی فرستاده می‌شود.'}`}>
-      <Row label="نام یا لقب" hint="اختیاری.">
+    <Section title="پروفایل من" hint={`هر چه اورآ تو را بهتر بشناسد، جمله‌ها، پیشنهادها و (به‌زودی) یادگیری زبان بیشتر به کارت می‌آید. همه اختیاری است و روی دستگاه خودت می‌ماند (با حساب اورآ، قفل‌شده بین دستگاه‌هایت). ${shared ? 'اشتراک پروفایل روشن است؛ تغییرها به سازنده‌ی اورآ هم فرستاده می‌شوند.' : 'فقط اگر «پروفایل من» را در حریم خصوصی روشن کنی به سازنده‌ی اورآ فرستاده می‌شود.'}`}>
+      <div className="p-head">
+        <ProfileRing size={64} />
+        <div>
+          <b>{prof.name.trim() || 'هنوز اسمی ننوشته‌ای'}</b>
+          <span className="faint">{steps.every((x) => x.done) ? 'پروفایلت کامل است. ممنون!' : `${fa(steps.filter((x) => x.done).length)} از ${fa(steps.length)} کامل · مانده: ${steps.filter((x) => !x.done).map((x) => x.label).join('، ')}`}</span>
+        </div>
+      </div>
+      <Row label="نام یا لقب" hint="اورآ تو را با همین صدا می‌زند.">
         <input value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} onBlur={() => { if (name !== prof.name) { setProfile({ name: name.trim() }); resync(); } }} aria-label="نام یا لقب" style={{ ...input, width: 200 }} />
       </Row>
+      <div className="p-field">
+        <span className="set-row-label">رده‌ی سنی <i className="faint">برای اینکه حرف‌ها و پیشنهادها به سنت بخورد؛ برای زیر ۱۸ سال قاعده‌های مراقبتی سخت‌تری روشن است. فقط رده، نه تاریخ تولد.</i></span>
+        <div className="day-pills">{AGE_RANGES.map((x) => <button key={x} className="pill" aria-pressed={prof.age === x} onClick={() => pick({ age: prof.age === x ? undefined : x })}>{x}</button>)}</div>
+      </div>
+      <div className="p-field">
+        <span className="set-row-label">بیشتر وقتت صرف چه می‌شود؟ <i className="faint">تا برنامه‌ی روز و یادآوری‌ها به زندگی‌ات بخورد.</i></span>
+        <div className="day-pills">{ROLES.map((x) => <button key={x} className="pill" aria-pressed={prof.role === x} onClick={() => pick({ role: prof.role === x ? undefined : x })}>{x}</button>)}</div>
+      </div>
+      <div className="p-field">
+        <span className="set-row-label">انگلیسی‌ات کجاست؟ <i className="faint">برای سطح جمله‌های انگلیسی و یادگیری زبان با اورآ.</i></span>
+        <div className="p-levels">{ENGLISH.map(([k, l, d]) => (
+          <button key={k} className="p-level" aria-pressed={prof.english === k} onClick={() => pick({ english: prof.english === k ? undefined : k })}>
+            <b>{l}{k !== 'none' && <span dir="ltr" className="p-code">{k}</span>}</b><span>{d}</span>
+          </button>
+        ))}</div>
+      </div>
+      <div className="p-field">
+        <span className="set-row-label">از اورآ چه می‌خواهی؟ <i className="faint">هر چند تا که بخواهی.</i></span>
+        <div className="day-pills">{WANTS.map((x) => <button key={x} className="pill" aria-pressed={!!prof.wants?.includes(x)} onClick={() => pick({ wants: prof.wants?.includes(x) ? prof.wants.filter((w) => w !== x) : [...(prof.wants ?? []), x] })}>{x}</button>)}</div>
+      </div>
       <Row label="لحن اورآ" hint={TONE_LABEL.find(([k]) => k === voice)?.[2]}>
         <Segmented label="لحن اورآ" value={voice} options={TONE_LABEL.map(([k, l]) => [k, l] as const)} onChange={(v) => setSettings({ voice: v })} />
       </Row>
       <p className="voice-sample" aria-live="polite">«{sample(voice)}»</p>
       <div className="profile-interests">
-        <span className="set-row-label">علایق</span>
+        <span className="set-row-label">علایق <i className="faint">جمله‌های مرتبط کمی بیشتر می‌آیند.</i></span>
         <div className="day-pills">
           {preset.map((x) => <button key={x} className="pill" aria-pressed={prof.interests.includes(x)} onClick={() => toggle(x)}>{x}</button>)}
           {custom.map((x) => <button key={x} className="pill" aria-pressed onClick={() => toggle(x)} title="برداشتن">{x} ×</button>)}

@@ -2089,3 +2089,24 @@ body { text-shadow: 0 1px 2px rgba(0,0,0,.45), 0 0 10px rgba(0,0,0,.28); }
 .acc-msg { margin: 0; font-size: 13px; color: var(--danger, #e27a6b); }
 .acc-danger { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--danger, #e27a6b) 40%, transparent); max-width: 420px; }
 .acc-danger p { margin: 0; font-size: 12.5px; line-height: 1.8; }
+/* the profile: your initial in a ring that fills as the profile does */
+.p-ring-btn { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 50%; display: grid; place-items: center; margin-bottom: 4px; }
+.p-ring { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; }
+.p-ring svg { position: absolute; inset: 0; }
+.p-ring-fill { transition: stroke-dasharray .6s cubic-bezier(.2,.8,.2,1); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.p-ring.full .p-ring-fill { filter: none; opacity: .75; }
+.p-ring-face { width: calc(100% - 9px); height: calc(100% - 9px); border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--accent);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 6%, rgba(0,0,0,.2))); }
+.p-ring-btn:hover .p-ring-face { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 32%, transparent), color-mix(in srgb, var(--accent) 10%, rgba(0,0,0,.2))); }
+.p-head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.p-head > div { display: flex; flex-direction: column; gap: 4px; }
+.p-head b { font-size: 16px; }
+.p-head .faint { font-size: 12.5px; line-height: 1.7; }
+.p-field { display: flex; flex-direction: column; gap: 8px; }
+.p-field .set-row-label i, .profile-interests .set-row-label i { display: block; font-style: normal; font-size: 12px; font-weight: 400; margin-top: 2px; }
+.p-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.p-level { text-align: start; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: var(--text); cursor: pointer; }
+.p-level span { font-size: 12px; color: var(--text-3); line-height: 1.6; }
+.p-level[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.acc-nudge { margin: 0; font-size: 13px; line-height: 1.8; color: var(--text-2); }
+.p-level .p-code { margin-inline-start: 6px; font-size: 11px; font-weight: 500; color: var(--text-3); }

@@ -45,6 +45,8 @@ async function layout(c: Ctx, title: string, body: string, help?: string): Promi
 const flashFrom = (u: URL) => (u.searchParams.get('ok') ? { kind: 'ok' as const, text: u.searchParams.get('ok')! } : u.searchParams.get('err') ? { kind: 'err' as const, text: u.searchParams.get('err')! } : undefined);
 const back = (to: string, ok?: string, err?: string) => redirect(`${to}${to.includes('?') ? '&' : '?'}${ok ? `ok=${encodeURIComponent(ok)}` : `err=${encodeURIComponent(err ?? '')}`}`);
 const csrf = (c: Ctx) => `<input type="hidden" name="csrf" value="${c.s.csrf}">`;
+// the profile's choices, sent as «extra» (see Profile in the extension's remote.ts)
+const EXTRA_LABEL: Record<string, string> = { age: 'رده‌ی سنی', role: 'کار اصلی', english: 'سطح انگلیسی', wants: 'از اورآ می‌خواهد' };
 const postBtn = (c: Ctx, action: string, label: string, cls = 'btn btn-sm', confirm?: string, extra = '') =>
   `<form method="post" action="${action}" class="inline"${confirm ? ` data-confirm="${esc(confirm)}"` : ''}>${csrf(c)}${extra}<button class="${cls}">${label}</button></form>`;
 const bar = (label: string, n: number, max: number, ltr = false) =>
@@ -190,7 +192,7 @@ async function user(c: Ctx, id: string) {
     <dt>شناسه</dt><dd class="ltr">${esc(u.id)}</dd><dt>نام</dt><dd>${esc(u.name ?? '—')}</dd>
     <dt>ایمیل</dt><dd class="ltr">${esc(u.email ?? '—')}</dd>
     <dt>علایق</dt><dd>${parseList(u.interests).map((i) => `<span class="pill">${esc(i)}</span>`).join('') || '—'}</dd>
-    ${Object.entries(extra).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}
+    ${Object.entries(extra).map(([k, v]) => `<dt>${esc(EXTRA_LABEL[k] ?? k)}</dt><dd>${esc(v)}</dd>`).join('')}
     <dt>کشور</dt><dd>${esc(countryName(u.country))}</dd>
     <dt>کجا</dt><dd>${u.platform === 'web' ? 'اپ گوشی/وب' : u.platform === 'extension' ? 'افزونه‌ی کروم' : '—'}</dd>
     <dt>اشتراک</dt><dd>${pill(u.c_likes, 'جمله‌ها')}${pill(u.c_search, 'جست‌وجو')}${pill(u.c_profile, 'پروفایل')}${pill(u.c_email, 'ایمیل')}</dd>

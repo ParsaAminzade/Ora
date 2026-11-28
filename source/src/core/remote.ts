@@ -19,7 +19,17 @@ export interface PrivacySettings {
   lastSync: number;
   lastPack: number;
 }
-export interface Profile { name: string; interests: string[]; email: string }
+export interface Profile {
+  name: string; interests: string[]; email: string;
+  /** an age range, never a birthday (also decides the stricter rules for under-18s) */
+  age?: string;
+  /** what fills most of your days */
+  role?: string;
+  /** English: none · A1…C1 (for English lines and, later, learning with Ora) */
+  english?: string;
+  /** what you'd like from Ora */
+  wants?: string[];
+}
 export interface Signal { k: string; r: string; t?: string; by?: string; d?: string; n?: number }
 export interface SentRecord { at: number; payload: unknown; ok: boolean; note?: string }
 export interface PackItem { id: string; text: string; by?: string; theme?: string; tags?: string[]; meaning?: string }
@@ -53,6 +63,33 @@ export const privacyOf = (): PrivacySettings => {
   if (ENV_SERVER && /pythonanywhere\.com/i.test(r.server)) r.server = ENV_SERVER;
   return r;
 };
+/* ---------- the profile's choices (and how complete it is) ---------- */
+export const AGE_RANGES = ['زیر ۱۵', '۱۵ تا ۱۷', '۱۸ تا ۲۴', '۲۵ تا ۳۴', '۳۵ تا ۴۹', '۵۰ به بالا'];
+export const ROLES = ['دانش‌آموز', 'دانشجو', 'شاغل', 'آزادکار یا کارآفرین', 'دنبال کار', 'خانه‌دار', 'بازنشسته', 'سایر'];
+export const ENGLISH: [string, string, string][] = [
+  ['none', 'بلد نیستم', 'فعلاً انگلیسی نمی‌خوانم.'],
+  ['A1', 'تازه‌کار', 'چند کلمه بلدم، ولی جمله نمی‌سازم.'],
+  ['A2', 'پایه', 'منوی رستوران و پیام کوتاه را می‌فهمم.'],
+  ['B1', 'متوسط', 'زیرنویس انگلیسی را با کمی زحمت دنبال می‌کنم.'],
+  ['B2', 'خوب', 'مقاله می‌خوانم و فقط گاهی دیکشنری لازم دارم.'],
+  ['C1', 'پیشرفته', 'فیلم را بدون زیرنویس می‌فهمم.'],
+];
+export const WANTS = ['تمرکز بیشتر', 'برنامه‌ریزی روز', 'کمتر وقت هدر دادن', 'یادگیری زبان', 'آرامش', 'جمله‌های خوب', 'نظم در درس', 'پیگیری هدف‌ها'];
+/** Six things make a profile whole; email is not one of them (it's never needed). */
+export function profileSteps(p: Profile): { label: string; done: boolean }[] {
+  return [
+    { label: 'نام یا لقب', done: !!p.name.trim() },
+    { label: 'رده‌ی سنی', done: !!p.age },
+    { label: 'کار اصلی', done: !!p.role },
+    { label: 'سطح انگلیسی', done: !!p.english },
+    { label: 'از اورآ چه می‌خواهی', done: !!p.wants?.length },
+    { label: 'دست‌کم سه علاقه', done: p.interests.length >= 3 },
+  ];
+}
+export const profileDone = (p: Profile) => { const s = profileSteps(p); return s.filter((x) => x.done).length / s.length; };
+const profileExtra = (p: Profile): Record<string, string> =>
+  Object.fromEntries(Object.entries({ age: p.age, role: p.role, english: p.english, wants: p.wants?.join('، ') }).filter(([, v]) => !!v)) as Record<string, string>;
+
 export const profileOf = (): Profile => ({ ...DEFAULT_PROFILE, ...useStore.getState().settings.profile });
 export const setPrivacy = (patch: Partial<PrivacySettings>) => {
   useStore.getState().setSettings({ privacy: { ...privacyOf(), ...patch } });
@@ -156,7 +193,7 @@ export async function syncNow(force = false): Promise<SentRecord | null> {
   const prof = profileOf();
   const payload = {
     id: p.id, v: appVersion(), platform: IS_WEB_BUILD ? 'web' : 'extension', terms: p.terms!.v, termsAt: p.terms!.at, consent: p.consent,
-    ...(p.consent.profile ? { profile: { name: prof.name.trim(), interests: prof.interests, ...(p.consent.email && prof.email.trim() ? { email: prof.email.trim() } : {}) } } : {}),
+    ...(p.consent.profile ? { profile: { name: prof.name.trim(), interests: prof.interests, ...(p.consent.email && prof.email.trim() ? { email: prof.email.trim() } : {}), extra: profileExtra(prof) } } : {}),
     signals: keys.map((k) => box[k]).filter((s) => (s.k === 'search' ? p.consent.search : p.consent.likes)),
   };
   let rec: SentRecord;
