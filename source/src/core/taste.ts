@@ -29,6 +29,7 @@ export const THEMES: Record<string, string> = {
   mind: 'ذهن و ادراک', learning: 'کنجکاوی و یادگیری', measure: 'موفقیت و معیارها', grit: 'پشتکار و شکست', action: 'عمل و شروع',
   self: 'خودشناسی و صداقت با خود', people: 'روابط و مهربانی', focus: 'تمرکز و خودمهاری', time: 'زمان و قدردانی', meaning: 'امید، معنا و آرامش',
   screen: 'گوشی و زندگی روی صفحه', body: 'بدن، خواب و استراحت', courage: 'ترس و شجاعت', home: 'خانه و خانواده', craft: 'ساختن و خلاقیت', enough: 'پول و «کافی»',
+  friends: 'دوستی و تنهایی', wonder: 'طبیعت و شگفتی', study: 'درس و امتحان', work: 'کار و شغل',
 };
 export const FORMS: Record<string, string> = {
   paradox: 'وارونه‌سازی', contrast: 'تقابل (نه این، بلکه آن)', metaphor: 'استعاره و تصویر', observation: 'مشاهده‌ی دقیق',

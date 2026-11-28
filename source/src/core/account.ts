@@ -11,7 +11,8 @@
 // Settings and the layout go as one piece, newest wins. What never syncs: API keys and passwords,
 // your consent choices, the background and custom font (they're files on this device), and backups.
 //
-// Forget the password and the box can't be opened, by anyone. Your data on this device is untouched.
+// Forget the password and the box can't be opened, by anyone: «رمز را فراموش کرده‌ام» (a code by email)
+// gives the account back with an empty box, which this device fills again. Data on the device is untouched.
 import { db, type CalEvent, type DayReview, type Goal, type Memory, type Note, type Project, type Sentence, type Task } from './db';
 import { kvGet, kvSet } from './kv';
 import { useStore, type Settings, type Snapshot } from './state';
@@ -21,21 +22,29 @@ const VERSION = 1;
 const KDF_ITER = 310_000;
 const TOMB_DAYS = 90;
 
-export interface AccountState { user: string; token: string; key: string; rev: number; last: number; error?: string }
+export interface AccountState { email: string; token: string; key: string; rev: number; last: number; verified?: boolean; error?: string }
 const KEY = 'ora:account';
-export const accountOf = () => kvGet<AccountState>(KEY);
+// (the first accounts in 2.7.0 had a username, not an email: they simply sign in again)
+export const accountOf = async () => { const a = await kvGet<AccountState>(KEY); return a?.email ? a : undefined; };
 const save = async (a: AccountState | null) => { await kvSet(KEY, a); dispatchEvent(new CustomEvent('ora:account', { detail: a })); };
 
 /* ---------- keys ---------- */
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const unhex = (s: string): Uint8Array<ArrayBuffer> => new Uint8Array(s.match(/../g)!.map((h) => parseInt(h, 16)));
-export const cleanUser = (u: string) => u.trim().toLowerCase();
-export const USER_OK = /^[a-z0-9_.]{3,32}$/;
+export const cleanEmail = (u: string) => u.trim().toLowerCase();
+export const EMAIL_OK = /^[^@\s"<>]{1,64}@[^@\s"<>]{1,100}\.[a-z]{2,20}$/;
+/** «قوی»: at least 8 characters with letters and digits; better with 12+ or a symbol. */
+export function passwordStrength(p: string): 0 | 1 | 2 | 3 {
+  if (p.length < 8) return 0;
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(p)).length;
+  if (kinds < 2) return 1;
+  return p.length >= 12 || kinds >= 3 ? 3 : 2;
+}
 
-export async function deriveKeys(user: string, password: string): Promise<{ key: string; auth: string }> {
+export async function deriveKeys(email: string, password: string): Promise<{ key: string; auth: string }> {
   const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(`ora-account:v1:${cleanUser(user)}`), iterations: KDF_ITER }, base, 512));
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(`ora-account:v1:${cleanEmail(email)}`), iterations: KDF_ITER }, base, 512));
   return { key: hex(bits.slice(0, 32)), auth: hex(bits.slice(32)) };
 }
 
@@ -191,16 +200,22 @@ async function apply(remote: Box): Promise<void> {
 
 /* ---------- talking to the server ---------- */
 export const ERRORS: Record<string, string> = {
-  user: 'نام کاربری ۳ تا ۳۲ حرف انگلیسی کوچک، عدد، نقطه یا زیرخط باشد.',
-  taken: 'این نام کاربری را کس دیگری برداشته.',
-  wrong: 'نام کاربری یا رمز درست نیست.',
-  wait: 'چند بار پشت هم اشتباه شد؛ یک ساعت دیگر دوباره امتحان کن.',
-  session: 'از حساب بیرون آمدی؛ دوباره وارد شو.',
-  net: 'به سرور اورآ نرسیدم. اینترنت را بررسی کن و دوباره امتحان کن.',
-  size: 'داده‌ها از حد مجاز بزرگ‌ترند (۳ مگابایت).',
-  lock: 'بسته‌ی روی سرور با این رمز باز نشد.',
+  email: 'این نشانی ایمیل درست به نظر نمی‌رسد.',
+  taken: 'با این ایمیل قبلاً حساب ساخته شده است. وارد شوید.',
+  wrong: 'رمز عبور درست نیست.',
+  wait: 'چند بار پشت‌سرهم اشتباه وارد شد. لطفاً یک ساعت دیگر دوباره امتحان کنید.',
+  session: 'از حساب خارج شدید؛ لطفاً دوباره وارد شوید.',
+  net: 'ارتباط با سرور اورآ برقرار نشد. اتصال اینترنت را بررسی و دوباره امتحان کنید.',
+  size: 'حجم داده‌ها از حد مجاز (۳ مگابایت) بیشتر است.',
+  lock: 'داده‌های حساب با این رمز باز نشد.',
+  code: 'کد درست نیست یا منقضی شده است.',
+  mailwait: 'در یک ساعت گذشته چند کد فرستاده شده است؛ لطفاً کمی بعد دوباره درخواست کنید.',
+  mailfail: 'فرستادن ایمیل ممکن نشد. لطفاً کمی بعد دوباره امتحان کنید.',
+  stale: 'حساب هم‌زمان از دستگاه دیگری تغییر کرد؛ دوباره امتحان کنید.',
+  input: 'اطلاعات وارد‌شده کامل نیست.',
 };
-async function call(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<Record<string, unknown> & { ok: boolean; error?: string }> {
+type Reply = Record<string, unknown> & { ok: boolean; error?: string };
+async function call(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<Reply> {
   const base = serverBase();
   if (!base) return { ok: false, error: 'net' };
   try {
@@ -213,29 +228,98 @@ async function call(path: string, init: { method?: string; body?: unknown; token
     return await r.json();
   } catch { return { ok: false, error: 'net' }; }
 }
+const why = (r: Reply) => ERRORS[r.error ?? 'net'] ?? ERRORS.net;
+export type Mail = 'sent' | 'off' | 'wait' | 'fail';
 
-/** Make an account and put what's on this device in it. */
-export async function createAccount(user: string, password: string): Promise<string | null> {
-  const u = cleanUser(user);
-  if (!USER_OK.test(u)) return ERRORS.user;
-  const { key, auth } = await deriveKeys(u, password);
-  const r = await call('create', { body: { user: u, auth } });
-  if (!r.ok) return ERRORS[r.error ?? 'net'] ?? ERRORS.net;
-  await save({ user: u, token: String(r.token), key, rev: 0, last: 0 });
+/** Step 1: is there an account with this email? */
+export async function checkEmail(email: string): Promise<{ exists: boolean } | string> {
+  const e = cleanEmail(email);
+  if (!EMAIL_OK.test(e)) return ERRORS.email;
+  const r = await call('check', { body: { email: e } });
+  return r.ok ? { exists: !!r.exists } : why(r);
+}
+
+/** Make an account, put what's on this device in it, and email a confirmation code. */
+export async function createAccount(email: string, password: string): Promise<{ mail: Mail } | string> {
+  const e = cleanEmail(email);
+  if (!EMAIL_OK.test(e)) return ERRORS.email;
+  const { key, auth } = await deriveKeys(e, password);
+  const r = await call('create', { body: { email: e, auth } });
+  if (!r.ok) return why(r);
+  await save({ email: e, token: String(r.token), key, rev: 0, last: 0, verified: false });
+  trackChanges();
+  const err = await syncNow();
+  return err ?? { mail: (r.mail as Mail) ?? 'off' };
+}
+
+/** Sign in on this device: what's in the account and what's here are merged, both ways. */
+export async function signIn(email: string, password: string): Promise<string | null> {
+  const e = cleanEmail(email);
+  const { key, auth } = await deriveKeys(e, password);
+  const r = await call('login', { body: { email: e, auth } });
+  if (!r.ok) return why(r);
+  await save({ email: e, token: String(r.token), key, rev: -1, last: 0, verified: !!r.verified });
   trackChanges();
   return (await syncNow()) ?? null;
 }
 
-/** Sign in on this device: what's in the account and what's here are merged, both ways. */
-export async function signIn(user: string, password: string): Promise<string | null> {
-  const u = cleanUser(user);
-  if (!USER_OK.test(u)) return ERRORS.wrong;
-  const { key, auth } = await deriveKeys(u, password);
-  const r = await call('login', { body: { user: u, auth } });
-  if (!r.ok) return ERRORS[r.error ?? 'net'] ?? ERRORS.net;
-  await save({ user: u, token: String(r.token), key, rev: -1, last: 0 });
+export async function sendVerifyCode(): Promise<Mail | string> {
+  const a = await accountOf();
+  if (!a) return ERRORS.session;
+  const r = await call('verify/send', { body: {}, token: a.token });
+  return r.ok ? ((r.mail as Mail) ?? 'off') : why(r);
+}
+export async function verifyEmail(code: string): Promise<string | null> {
+  const a = await accountOf();
+  if (!a) return ERRORS.session;
+  const r = await call('verify', { body: { code: code.trim() }, token: a.token });
+  if (!r.ok) return why(r);
+  await save({ ...a, verified: true });
+  return null;
+}
+/** Is email sending switched on at the server, and is this email confirmed? */
+export async function refreshMe(): Promise<{ mail: boolean } | null> {
+  const a = await accountOf();
+  if (!a) return null;
+  const r = await call('me', { token: a.token });
+  if (!r.ok) { if (r.error === 'session') await save(null); return null; }
+  if (!!r.verified !== !!a.verified) await save({ ...a, verified: !!r.verified });
+  return { mail: !!r.mail };
+}
+
+/** «رمز را فراموش کرده‌ام»: a code by email, then a new password. */
+export async function sendResetCode(email: string): Promise<Mail | string> {
+  const e = cleanEmail(email);
+  if (!EMAIL_OK.test(e)) return ERRORS.email;
+  const r = await call('reset/send', { body: { email: e } });
+  return r.ok ? ((r.mail as Mail) ?? 'off') : why(r);
+}
+export async function resetPassword(email: string, code: string, password: string): Promise<string | null> {
+  const e = cleanEmail(email);
+  const { key, auth } = await deriveKeys(e, password);
+  const r = await call('reset', { body: { email: e, code: code.trim(), auth } });
+  if (!r.ok) return why(r);
+  // the old box is gone; this device fills a new one
+  await save({ email: e, token: String(r.token), key, rev: Number(r.rev), last: 0, verified: true });
   trackChanges();
   return (await syncNow()) ?? null;
+}
+
+/** A new password: everything is sealed again with the new key; other devices sign in again. */
+export async function changePassword(current: string, next: string): Promise<string | null> {
+  const a = await accountOf();
+  if (!a) return ERRORS.session;
+  const err = await syncNow(); // be up to date first
+  if (err) return err;
+  const fresh = (await accountOf())!;
+  const old = await deriveKeys(a.email, current);
+  if (old.key !== fresh.key) return ERRORS.wrong;
+  const nk = await deriveKeys(a.email, next);
+  const box = await seal(nk.key, await collect());
+  const r = await call('password', { body: { auth: old.auth, next: nk.auth, box, base: fresh.rev }, token: fresh.token });
+  if (!r.ok) return why(r);
+  await save({ ...fresh, key: nk.key, rev: Number(r.rev), last: Date.now(), error: undefined });
+  return null;
 }
 
 export async function signOut(): Promise<void> {
@@ -248,9 +332,9 @@ export async function signOut(): Promise<void> {
 export async function deleteAccount(password: string): Promise<string | null> {
   const a = await accountOf();
   if (!a) return null;
-  const { auth } = await deriveKeys(a.user, password);
+  const { auth } = await deriveKeys(a.email, password);
   const r = await call('delete', { body: { auth }, token: a.token });
-  if (!r.ok) return ERRORS[r.error ?? 'net'] ?? ERRORS.net;
+  if (!r.ok) return why(r);
   await save(null);
   return null;
 }

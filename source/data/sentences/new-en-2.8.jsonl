@@ -1,0 +1,50 @@
+{"text":"A friend who answers at 2 a.m. is worth more than a hundred followers.","theme":"friends","form":"contrast","tone":"calm"}
+{"text":"Friendships rarely end with a fight. They end with 'I'll call them later.'","theme":"friends","form":"contrast","tone":"bittersweet"}
+{"text":"When did you last text an old friend for no reason at all?","theme":"friends","form":"question","tone":"calm"}
+{"text":"Being alone is a choice. Loneliness is not.","theme":"friends","form":"contrast","tone":"calm"}
+{"text":"'I'm fine' is said a hundred times a day, and half of the time it isn't true.","theme":"friends","form":"observation","tone":"bittersweet"}
+{"text":"Sometimes the best help is to listen and not fix anything.","theme":"friends","form":"advice","tone":"calm"}
+{"text":"The friend you can sit with in silence is the one you can rest with.","theme":"friends","form":"observation","tone":"calm"}
+{"text":"People think about your mistakes far less than you do. They're busy with their own.","theme":"friends","form":"reframe","tone":"calm"}
+{"text":"Saying sorry to a friend doesn't make the friendship smaller. Not saying it does.","theme":"friends","form":"contrast","tone":"calm"}
+{"text":"Whose day could you make better today, for no reason?","theme":"friends","form":"question","tone":"energizing"}
+{"text":"The starlight you see tonight left its star thousands of years ago.","theme":"wonder","form":"observation","tone":"calm"}
+{"text":"Ants find the shortest path without a boss. We can't find it after three meetings.","theme":"wonder","form":"contrast","tone":"sharp"}
+{"text":"When did you last stop just to watch the clouds?","theme":"wonder","form":"question","tone":"calm"}
+{"text":"Fresh snow turns the city's volume down, as if the world were holding its breath.","theme":"wonder","form":"metaphor","tone":"calm"}
+{"text":"Sunflowers turn to follow the sun. We turn to follow notifications.","theme":"wonder","form":"contrast","tone":"sharp"}
+{"text":"A tiny seed pushes through asphalt, and nobody is cheering it on.","theme":"wonder","form":"observation","tone":"energizing"}
+{"text":"The moon changes every night, and nobody calls it unstable.","theme":"wonder","form":"reframe","tone":"calm"}
+{"text":"A drop falling from the roof, year after year, carves a hollow in the stone below.","theme":"wonder","form":"observation","tone":"energizing"}
+{"text":"Children still scream with joy at a rainbow. We just take a photo.","theme":"wonder","form":"contrast","tone":"bittersweet"}
+{"text":"Seasons change without hurrying, and none of them is ever late.","theme":"wonder","form":"observation","tone":"calm"}
+{"text":"You read the page three times and still don't know what it said. Your eyes read; your mind was elsewhere.","theme":"study","form":"observation","tone":"sharp"}
+{"text":"Notes you wrote yourself stay longer than someone else's perfect notes.","theme":"study","form":"contrast","tone":"neutral"}
+{"text":"Close the book and try to explain it. That's how you find out if you know it.","theme":"study","form":"advice","tone":"neutral"}
+{"text":"A bad grade is news about one exam, not a verdict about you.","theme":"study","form":"contrast","tone":"calm"}
+{"text":"An hour of study with your phone beside you is usually twenty minutes of study.","theme":"study","form":"observation","tone":"sharp"}
+{"text":"You highlighted everything, which means you highlighted nothing.","theme":"study","form":"paradox","tone":"sharp"}
+{"text":"Rereading feels like learning. Testing yourself is learning.","theme":"study","form":"contrast","tone":"neutral"}
+{"text":"Tidying your desk before studying is the most elegant way to avoid studying.","theme":"study","form":"observation","tone":"sharp"}
+{"text":"Sleep the night before an exam helps more than the last two hours of cramming.","theme":"study","form":"contrast","tone":"calm"}
+{"text":"Grades end. The habit of learning doesn't.","theme":"study","form":"contrast","tone":"calm"}
+{"text":"You never forget your first paycheck, mostly because of how fast it disappeared.","theme":"work","form":"observation","tone":"bittersweet"}
+{"text":"Everyone left the meeting tired, and nothing was decided.","theme":"work","form":"observation","tone":"sharp"}
+{"text":"A colleague who says 'I don't know, I'll ask' is easier to trust than one who always has an answer.","theme":"work","form":"contrast","tone":"calm"}
+{"text":"Saying no to extra work is saying yes to the work already on your desk.","theme":"work","form":"reframe","tone":"neutral"}
+{"text":"A small job done well is the ticket to the next big one.","theme":"work","form":"metaphor","tone":"energizing"}
+{"text":"Your laptop is still open after work. So is your mind.","theme":"work","form":"observation","tone":"neutral"}
+{"text":"'Busy' sometimes means too much to do, and sometimes means not knowing where to start.","theme":"work","form":"observation","tone":"neutral"}
+{"text":"Looking for a job is a full-time job. Count its rest days too.","theme":"work","form":"reframe","tone":"calm"}
+{"text":"Your CV lists responsibilities. The interviewer is looking for one result.","theme":"work","form":"contrast","tone":"sharp"}
+{"text":"You charge your phone so it lasts all day. When do you charge yourself?","theme":"screen","form":"question","tone":"calm"}
+{"text":"Saving a post to 'read later' is the digital version of buying books you never read.","theme":"screen","form":"metaphor","tone":"sharp"}
+{"text":"Writing by hand is slower, and that is exactly why you remember it.","theme":"screen","form":"paradox","tone":"neutral"}
+{"text":"A twenty-minute nap turns a tired afternoon into a fresh one. An hour turns it into a foggy one.","theme":"body","form":"contrast","tone":"neutral"}
+{"text":"After exercise the body is tired and, strangely, the mind is lighter.","theme":"body","form":"paradox","tone":"energizing"}
+{"text":"Asking for help isn't weakness. It shows you care about the goal more than your pride.","theme":"courage","form":"reframe","tone":"calm"}
+{"text":"On your first day at the gym you think everyone is watching you. They're watching themselves in the mirror.","theme":"courage","form":"observation","tone":"sharp"}
+{"text":"Siblings fight with each other right up until someone outside bothers one of them.","theme":"home","form":"observation","tone":"calm"}
+{"text":"Your childhood home is smaller than you remember. Memories take up more room.","theme":"home","form":"observation","tone":"bittersweet"}
+{"text":"Limits don't kill creativity. You can paint a whole picture with three colours.","theme":"craft","form":"reframe","tone":"energizing"}
+{"text":"Ads tell you you're missing something. That's their job.","theme":"enough","form":"reframe","tone":"sharp"}

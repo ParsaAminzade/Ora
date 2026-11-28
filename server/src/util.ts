@@ -5,6 +5,11 @@ export interface Env {
   ASSETS: Fetcher;
   ADMIN_PASSWORD?: string;
   SYNC_GAP?: string;
+  /** Brevo (free plan) for account emails: an API key and a sender address verified in Brevo */
+  BREVO_API_KEY?: string;
+  MAIL_FROM?: string;
+  /** local tests: log codes instead of emailing them */
+  MAIL_DEBUG?: string;
 }
 
 export const now = () => Math.floor(Date.now() / 1000);

@@ -1,5 +1,6 @@
 // The admin panel (/admin): overview, users (everything each one shared), lines, releases and
 // announcements, messages, a full export, and built-in documentation.
+import { mailReady } from './account';
 import { newestRelease } from './release';
 import { checkCsrf, login, logoutCookie, passwordReady, session, type Session } from './auth';
 import { all, bumpPackRev, eraseInstall, kvGet, kvSet, one, run } from './db';
@@ -111,11 +112,13 @@ async function dashboard(c: Ctx) {
   const latest = await kvGet<Record<string, string> | null>(db, 'latest', null);
   const announce = await kvGet<Record<string, string> | null>(db, 'announce', null);
   const pname: Record<string, string> = { extension: 'افزونه‌ی کروم', web: 'اپ گوشی/وب' };
+  const acc = (await one<{ n: number; v: number }>(c.env.DB, 'SELECT COUNT(*) AS n, COALESCE(SUM(verified), 0) AS v FROM members')) ?? { n: 0, v: 0 };
   const body = `<h1>نمای کلی</h1>
   <div class="tiles">
     <div class="tile"><span>کاربران</span><b>${fa(s.total)}</b><small>${fa(s.new7)} نفر در هفته‌ی اخیر</small></div>
     <div class="tile"><span>فعال در ۷ روز</span><b>${fa(s.active7)}</b><small>${fa(s.active30)} نفر در ۳۰ روز</small></div>
     <div class="tile"><span>پروفایل پر کرده</span><b>${fa(s.profile)}</b><small>${fa(s.email)} نفر ایمیل داده‌اند</small></div>
+    <div class="tile"><span>حساب اورآ</span><b>${fa(acc.n)}</b><small>${fa(acc.v)} ایمیل تأییدشده${mailReady(c.env) ? '' : ' · ایمیل خاموش'}</small></div>
     <div class="tile"><span>پیام نخوانده</span><b>${fa(s.unread)}</b><small><a href="/admin/feedback">صندوق پیام‌ها</a></small></div>
     <div class="tile"><span>جمله‌های سرور</span><b>${fa(s.lines)}</b><small><a href="/admin/sentences/new">+ جمله‌ی تازه</a></small></div>
     <div class="tile"><span>آخرین نسخه</span><b class="ltr">${esc((await newestRelease(c.env))?.version ?? latest?.version ?? '—')}</b><small>${announce ? 'یک اعلان فعال' : 'بدون اعلان'}</small></div>

@@ -25,3 +25,5 @@ enabled = true
 
 # Secrets (set in the Cloudflare dashboard: Worker → Settings → Variables and Secrets):
 #   ADMIN_PASSWORD   the admin panel password (at least 10 characters)
+#   BREVO_API_KEY    (optional) Brevo API key, for account emails: confirmation and password reset codes
+#   MAIL_FROM        (optional) the sender address you verified in Brevo

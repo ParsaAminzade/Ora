@@ -376,6 +376,16 @@ export const INTEREST_THEMES: [string, string][] = [
   ['شروع کردن و عمل', 'action'],
   ['تمرکز', 'focus'],
   ['معیار موفقیت', 'measure'],
+  ['گوشی و زندگی دیجیتال', 'screen'],
+  ['بدن و خواب', 'body'],
+  ['ترس و شجاعت', 'courage'],
+  ['خانه و خانواده', 'home'],
+  ['خلاقیت و ساختن', 'craft'],
+  ['پول و قناعت', 'enough'],
+  ['دوستی', 'friends'],
+  ['طبیعت', 'wonder'],
+  ['درس و امتحان', 'study'],
+  ['کار و شغل', 'work'],
 ];
 export const POETRY_INTEREST = 'شعر کلاسیک';
 export function interestThemes(): Set<string> {

@@ -65,7 +65,7 @@ export async function handleApi(req: Request, env: Env, url: URL): Promise<Respo
     if (p.startsWith('/api/account/')) {
       const data = req.method === 'GET' ? {} : await body(req, 3 * 1024 * 1024 + 4096);
       if (!data) return out({ ok: false, error: 'size' }, 413);
-      const r = await account(req, env.DB, p.slice('/api/account/'.length), data);
+      const r = await account(req, env, p.slice('/api/account/'.length), data);
       return out(r.body, r.status, { 'Cache-Control': 'no-store' });
     }
     if (p === '/api/sync' && req.method === 'POST') return await sync(req, env);

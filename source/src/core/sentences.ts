@@ -62,7 +62,7 @@ const GOLD: Omit<Sentence, 'addedAt' | 'source'>[] = [
   { id: 'gold-3', text: 'آدم‌ها از تاریکی نمی‌ترسند؛ از چیزهایی می‌ترسند که ذهنشان در تاریکی می‌سازد.', theme: 'mind', form: 'contrast', tone: 'sharp' },
 ];
 
-const SEED_VERSION = 5;
+const SEED_VERSION = 6;
 
 export async function seedSentences(): Promise<void> {
   const have = await kvGet<number>('nova:sentences-seed');

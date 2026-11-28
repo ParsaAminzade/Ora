@@ -1,37 +1,46 @@
-// Ora accounts: one sealed box per person, so the same Ora follows you to another computer or phone.
+// Ora accounts: sign in with your email and a password; the same Ora follows you to every device.
 //
-// The box is locked on the device with a key made from your password and opened only there. The
-// server never sees the password or the key, only:
-//   • the username,
-//   • a check value made from the password on the device (a different branch of it than the key),
+// What you sync is locked on the device with a key made from your password, and opened only there.
+// The server never sees the password or that key. It keeps:
+//   • your email, and whether you've confirmed it,
+//   • a check value the device derives from the password (a different branch than the key),
 //     hashed again here with its own salt, so it can't be turned back into the key,
-//   • the sealed box itself (encrypted with AES-GCM before it leaves the device), its size and when it changed.
-// Lose the password and the box can't be opened by anyone, including us. Nothing else on this server
-// is linked to the account.
+//   • the sealed box itself (AES-GCM, sealed before it leaves the device), its size and when it changed,
+//   • for a few minutes, a hashed 6-digit code it emailed you (to confirm the email or reset the password).
+// Forget the password and the box can't be opened by anyone, including us. «Forgot password» gives you
+// your account back but empties the box; your devices fill it again from what they have.
 //
-// POST /api/account/create  {user, auth}            → {ok, token}
-// POST /api/account/login   {user, auth}            → {ok, token, rev}
-// GET  /api/account/data    (Bearer token)          → {ok, rev, box?, at?}
-// PUT  /api/account/data    (Bearer) {base, box}    → {ok, rev} · 409 {rev, box} when someone else wrote first
-// POST /api/account/logout  (Bearer)
-// POST /api/account/delete  (Bearer) {auth}         → the account and its box are gone
+// POST /api/account/check     {email}                      → {ok, exists}
+// POST /api/account/create    {email, auth}                → {ok, token, rev, mail}
+// POST /api/account/login     {email, auth}                → {ok, token, rev, verified}
+// GET  /api/account/me        (Bearer)                     → {ok, email, verified, mail}
+// POST /api/account/verify/send (Bearer)                   → a new code by email
+// POST /api/account/verify    (Bearer) {code}              → {ok}
+// POST /api/account/reset/send {email}                     → a code by email (same answer if no such account)
+// POST /api/account/reset     {email, code, auth}          → {ok, token, rev}; the old box is gone
+// POST /api/account/password  (Bearer) {auth, next, box, base} → new password; the box sealed with the new key
+// GET  /api/account/data · PUT /api/account/data {base, box} · POST logout · POST delete {auth}
 import { one, run } from './db';
-import { now } from './util';
+import { esc, now, type Env } from './util';
 
-const USER_RE = /^[a-z0-9_.]{3,32}$/;
+const EMAIL_RE = /^[^@\s"<>]{1,64}@[^@\s"<>]{1,100}\.[a-z]{2,20}$/;
 const AUTH_RE = /^[0-9a-f]{64}$/;
-const BOX_MAX = 3 * 1024 * 1024; // characters of base64
-const ITER = 100_000; // the most Workers allow; the device already did 310 000 of its own
+const BOX_MAX = 3 * 1024 * 1024;
+const ITER = 100_000;
 const FAILS_PER_HOUR = 10;
 const SESSION_DAYS = 400;
+const CODE_MIN = 15;
+const MAILS_PER_HOUR = 5;
 
 export const ACCOUNT_SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS accounts (
-    user TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER NOT NULL,
+  `CREATE TABLE IF NOT EXISTS members (
+    email TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER NOT NULL, verified INTEGER NOT NULL DEFAULT 0,
     rev INTEGER NOT NULL DEFAULT 0, box TEXT, box_at INTEGER, size INTEGER NOT NULL DEFAULT 0)`,
-  `CREATE TABLE IF NOT EXISTS account_sessions (token TEXT PRIMARY KEY, user TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS account_sessions_user ON account_sessions(user)`,
-  `CREATE TABLE IF NOT EXISTS account_fails (user TEXT NOT NULL, at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS member_sessions (token TEXT PRIMARY KEY, email TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS member_sessions_email ON member_sessions(email)`,
+  `CREATE TABLE IF NOT EXISTS member_fails (email TEXT NOT NULL, at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS member_codes (email TEXT NOT NULL, purpose TEXT NOT NULL, code TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (email, purpose))`,
+  `CREATE TABLE IF NOT EXISTS member_mails (email TEXT NOT NULL, at INTEGER NOT NULL)`,
 ];
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -42,7 +51,6 @@ async function slowHash(auth: string, salt: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', unhex(auth), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(salt), iterations: ITER }, key, 256));
 }
-/** Comparing hashes in constant time. */
 function same(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let d = 0;
@@ -50,97 +58,201 @@ function same(a: string, b: string): boolean {
   return d === 0;
 }
 
-async function newSession(db: D1Database, user: string): Promise<string> {
+async function newSession(db: D1Database, email: string): Promise<string> {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const t = now();
-  await run(db, 'INSERT INTO account_sessions(token, user, created, seen) VALUES(?, ?, ?, ?)', await sha256(token), user, t, t);
+  await run(db, 'INSERT INTO member_sessions(token, email, created, seen) VALUES(?, ?, ?, ?)', await sha256(token), email, t, t);
   return token;
 }
-
-async function sessionUser(db: D1Database, req: Request): Promise<string | null> {
-  const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') ?? '');
-  if (!m) return null;
-  const key = await sha256(m[1]);
-  const r = await one<{ user: string; seen: number }>(db, 'SELECT user, seen FROM account_sessions WHERE token = ?', key);
+const bearer = (req: Request) => /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') ?? '')?.[1];
+async function sessionOf(db: D1Database, req: Request): Promise<string | null> {
+  const tok = bearer(req);
+  if (!tok) return null;
+  const key = await sha256(tok);
+  const r = await one<{ email: string; seen: number }>(db, 'SELECT email, seen FROM member_sessions WHERE token = ?', key);
   if (!r) return null;
   const t = now();
-  if (t - r.seen > SESSION_DAYS * 86400) { await run(db, 'DELETE FROM account_sessions WHERE token = ?', key); return null; }
-  if (t - r.seen > 3600) await run(db, 'UPDATE account_sessions SET seen = ? WHERE token = ?', t, key);
-  return r.user;
+  if (t - r.seen > SESSION_DAYS * 86400) { await run(db, 'DELETE FROM member_sessions WHERE token = ?', key); return null; }
+  if (t - r.seen > 3600) await run(db, 'UPDATE member_sessions SET seen = ? WHERE token = ?', t, key);
+  return r.email;
+}
+async function tooMany(db: D1Database, table: 'member_fails' | 'member_mails', email: string, max: number): Promise<boolean> {
+  const t = now();
+  await run(db, `DELETE FROM ${table} WHERE at < ?`, t - 3600);
+  const r = await one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM ${table} WHERE email = ?`, email);
+  return (r?.n ?? 0) >= max;
 }
 
-async function tooManyFails(db: D1Database, user: string): Promise<boolean> {
-  const t = now();
-  await run(db, 'DELETE FROM account_fails WHERE at < ?', t - 3600);
-  const r = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM account_fails WHERE user = ?', user);
-  return (r?.n ?? 0) >= FAILS_PER_HOUR;
+/* ---------- email (Brevo's free plan: set BREVO_API_KEY and MAIL_FROM in the Worker's settings) ---------- */
+export const mailReady = (env: Env) => !!(env.BREVO_API_KEY && env.MAIL_FROM) || env.MAIL_DEBUG === '1';
+function codeMail(code: string, purpose: 'verify' | 'reset'): { subject: string; html: string } {
+  const what = purpose === 'verify' ? 'تأیید ایمیل حساب اورآ' : 'بازیابی رمز حساب اورآ';
+  const why = purpose === 'verify' ? 'برای تأیید این ایمیل در حساب اورآ' : 'برای گذاشتن رمز تازه روی حساب اورآ';
+  return {
+    subject: `${code} — ${what}`,
+    html: `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#0b0d14;font-family:Tahoma,Arial,sans-serif;color:#ece8e1">
+<div style="max-width:460px;margin:0 auto;padding:32px 24px">
+<div style="font-size:20px;font-weight:bold;color:#d9b77e;margin-bottom:24px">اورآ</div>
+<div style="font-size:16px;line-height:1.9">${esc(why)}، این کد را وارد کن:</div>
+<div dir="ltr" style="font-size:34px;letter-spacing:10px;font-weight:bold;text-align:center;background:#161922;border:1px solid #2a2c35;border-radius:14px;padding:18px;margin:20px 0;color:#f6dcaa">${esc(code)}</div>
+<div style="font-size:13px;line-height:1.9;color:#9a9da8">این کد تا ${CODE_MIN} دقیقه کار می‌کند. اگر این درخواست از طرف تو نبوده، کاری لازم نیست؛ بدون کد کسی وارد حسابت نمی‌شود.</div>
+</div></body></html>`,
+  };
+}
+async function sendCode(env: Env, email: string, purpose: 'verify' | 'reset'): Promise<'sent' | 'off' | 'wait' | 'fail'> {
+  if (!mailReady(env)) return 'off';
+  const db = env.DB;
+  if (await tooMany(db, 'member_mails', email, MAILS_PER_HOUR)) return 'wait';
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+  await run(db, `INSERT INTO member_codes(email, purpose, code, expires, tries) VALUES(?, ?, ?, ?, 0)
+    ON CONFLICT(email, purpose) DO UPDATE SET code = excluded.code, expires = excluded.expires, tries = 0`, email, purpose, await sha256(`${email}:${code}`), now() + CODE_MIN * 60);
+  await run(db, 'INSERT INTO member_mails(email, at) VALUES(?, ?)', email, now());
+  if (env.MAIL_DEBUG === '1') { console.log(`[mail-debug] ${purpose} ${email} ${code}`); return 'sent'; } // local tests only (wrangler dev --var MAIL_DEBUG:1)
+  const m = codeMail(code, purpose);
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': env.BREVO_API_KEY!, 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { email: env.MAIL_FROM, name: 'اورآ' }, to: [{ email }], subject: m.subject, htmlContent: m.html }),
+    });
+    if (!r.ok) { console.error('mail', r.status, await r.text()); return 'fail'; }
+    return 'sent';
+  } catch (e) { console.error('mail', e); return 'fail'; }
+}
+/** A code is good for 15 minutes and 5 tries, and only once. */
+async function useCode(db: D1Database, email: string, purpose: 'verify' | 'reset', code: string): Promise<boolean> {
+  const r = await one<{ code: string; expires: number; tries: number }>(db, 'SELECT code, expires, tries FROM member_codes WHERE email = ? AND purpose = ?', email, purpose);
+  if (!r || r.expires < now() || r.tries >= 5) return false;
+  if (!/^\d{6}$/.test(code) || !same(await sha256(`${email}:${code}`), r.code)) {
+    await run(db, 'UPDATE member_codes SET tries = tries + 1 WHERE email = ? AND purpose = ?', email, purpose);
+    return false;
+  }
+  await run(db, 'DELETE FROM member_codes WHERE email = ? AND purpose = ?', email, purpose);
+  return true;
 }
 
 type Out = { status: number; body: Record<string, unknown> };
 const ok = (body: Record<string, unknown> = {}): Out => ({ status: 200, body: { ok: true, ...body } });
 const err = (status: number, error: string, extra: Record<string, unknown> = {}): Out => ({ status, body: { ok: false, error, ...extra } });
 
-export async function account(req: Request, db: D1Database, path: string, data: Record<string, unknown> | null): Promise<Out> {
-  const user = typeof data?.user === 'string' ? data.user.trim().toLowerCase() : '';
+export async function account(req: Request, env: Env, path: string, data: Record<string, unknown> | null): Promise<Out> {
+  const db = env.DB;
+  const email = typeof data?.email === 'string' ? data.email.trim().toLowerCase() : '';
   const auth = typeof data?.auth === 'string' ? data.auth.toLowerCase() : '';
 
+  if (path === 'check') {
+    if (!EMAIL_RE.test(email)) return err(400, 'email');
+    return ok({ exists: !!(await one(db, 'SELECT 1 AS x FROM members WHERE email = ?', email)) });
+  }
+
   if (path === 'create') {
-    if (!USER_RE.test(user)) return err(400, 'user');
+    if (!EMAIL_RE.test(email)) return err(400, 'email');
     if (!AUTH_RE.test(auth)) return err(400, 'auth');
-    if (await one(db, 'SELECT 1 AS x FROM accounts WHERE user = ?', user)) return err(409, 'taken');
+    if (await one(db, 'SELECT 1 AS x FROM members WHERE email = ?', email)) return err(409, 'taken');
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
-    await run(db, 'INSERT INTO accounts(user, salt, hash, created) VALUES(?, ?, ?, ?)', user, salt, await slowHash(auth, salt), now());
-    return ok({ token: await newSession(db, user), rev: 0 });
+    await run(db, 'INSERT INTO members(email, salt, hash, created) VALUES(?, ?, ?, ?)', email, salt, await slowHash(auth, salt), now());
+    const token = await newSession(db, email);
+    return ok({ token, rev: 0, verified: false, mail: await sendCode(env, email, 'verify') });
   }
 
   if (path === 'login') {
-    if (!USER_RE.test(user) || !AUTH_RE.test(auth)) return err(400, 'input');
-    if (await tooManyFails(db, user)) return err(429, 'wait');
-    const a = await one<{ salt: string; hash: string; rev: number }>(db, 'SELECT salt, hash, rev FROM accounts WHERE user = ?', user);
-    // the same answer whether the name or the password is wrong
+    if (!EMAIL_RE.test(email) || !AUTH_RE.test(auth)) return err(400, 'input');
+    if (await tooMany(db, 'member_fails', email, FAILS_PER_HOUR)) return err(429, 'wait');
+    const a = await one<{ salt: string; hash: string; rev: number; verified: number }>(db, 'SELECT salt, hash, rev, verified FROM members WHERE email = ?', email);
     if (!a || !same(await slowHash(auth, a.salt), a.hash)) {
-      await run(db, 'INSERT INTO account_fails(user, at) VALUES(?, ?)', user, now());
+      await run(db, 'INSERT INTO member_fails(email, at) VALUES(?, ?)', email, now());
       return err(401, 'wrong');
     }
-    return ok({ token: await newSession(db, user), rev: a.rev });
+    return ok({ token: await newSession(db, email), rev: a.rev, verified: !!a.verified });
   }
 
-  const me = await sessionUser(db, req);
+  if (path === 'reset/send') {
+    if (!EMAIL_RE.test(email)) return err(400, 'email');
+    // the same answer whether or not the account exists
+    if (!(await one(db, 'SELECT 1 AS x FROM members WHERE email = ?', email))) return ok({ mail: mailReady(env) ? 'sent' : 'off' });
+    const m = await sendCode(env, email, 'reset');
+    return m === 'sent' || m === 'off' ? ok({ mail: m }) : err(m === 'wait' ? 429 : 502, m === 'wait' ? 'mailwait' : 'mailfail');
+  }
+
+  if (path === 'reset') {
+    const code = typeof data?.code === 'string' ? data.code.trim() : '';
+    if (!EMAIL_RE.test(email) || !AUTH_RE.test(auth)) return err(400, 'input');
+    if (!(await useCode(db, email, 'reset', code))) return err(400, 'code');
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    // a new password means a new key: the old box can't be opened any more, so it goes
+    await db.batch([
+      db.prepare('UPDATE members SET salt = ?, hash = ?, verified = 1, box = NULL, box_at = NULL, size = 0, rev = rev + 1 WHERE email = ?').bind(salt, await slowHash(auth, salt), email),
+      db.prepare('DELETE FROM member_sessions WHERE email = ?').bind(email),
+    ]);
+    const a = await one<{ rev: number }>(db, 'SELECT rev FROM members WHERE email = ?', email);
+    return ok({ token: await newSession(db, email), rev: a?.rev ?? 0, verified: true });
+  }
+
+  const me = await sessionOf(db, req);
   if (!me) return err(401, 'session');
 
-  if (path === 'data' && req.method === 'GET') {
-    const a = await one<{ rev: number; box: string | null; box_at: number | null }>(db, 'SELECT rev, box, box_at FROM accounts WHERE user = ?', me);
+  if (path === 'me') {
+    const a = await one<{ verified: number; created: number }>(db, 'SELECT verified, created FROM members WHERE email = ?', me);
     if (!a) return err(401, 'session');
-    return ok({ user: me, rev: a.rev, box: a.box ?? undefined, at: a.box_at ?? undefined });
+    return ok({ email: me, verified: !!a.verified, created: a.created, mail: mailReady(env) });
+  }
+
+  if (path === 'verify/send') {
+    const m = await sendCode(env, me, 'verify');
+    return m === 'sent' || m === 'off' ? ok({ mail: m }) : err(m === 'wait' ? 429 : 502, m === 'wait' ? 'mailwait' : 'mailfail');
+  }
+
+  if (path === 'verify') {
+    const code = typeof data?.code === 'string' ? data.code.trim() : '';
+    if (!(await useCode(db, me, 'verify', code))) return err(400, 'code');
+    await run(db, 'UPDATE members SET verified = 1 WHERE email = ?', me);
+    return ok({ verified: true });
+  }
+
+  if (path === 'data' && req.method === 'GET') {
+    const a = await one<{ rev: number; box: string | null; box_at: number | null; verified: number }>(db, 'SELECT rev, box, box_at, verified FROM members WHERE email = ?', me);
+    if (!a) return err(401, 'session');
+    return ok({ email: me, rev: a.rev, box: a.box ?? undefined, at: a.box_at ?? undefined, verified: !!a.verified });
   }
 
   if (path === 'data' && req.method === 'PUT') {
     const box = typeof data?.box === 'string' ? data.box : '';
     const base = Number(data?.base);
     if (!box || box.length > BOX_MAX || !/^[A-Za-z0-9+/=]+$/.test(box) || !Number.isInteger(base)) return err(400, 'box');
-    // only if nobody wrote since this device last read: otherwise it merges and tries again
-    const r = await run(db, 'UPDATE accounts SET box = ?, box_at = ?, size = ?, rev = rev + 1 WHERE user = ? AND rev = ?', box, now(), box.length, me, base);
+    const r = await run(db, 'UPDATE members SET box = ?, box_at = ?, size = ?, rev = rev + 1 WHERE email = ? AND rev = ?', box, now(), box.length, me, base);
     if (!r.meta.changes) {
-      const a = await one<{ rev: number; box: string | null }>(db, 'SELECT rev, box FROM accounts WHERE user = ?', me);
+      const a = await one<{ rev: number; box: string | null }>(db, 'SELECT rev, box FROM members WHERE email = ?', me);
       return err(409, 'stale', { rev: a?.rev ?? 0, box: a?.box ?? undefined });
     }
     return ok({ rev: base + 1 });
   }
 
+  if (path === 'password') {
+    const next = typeof data?.next === 'string' ? data.next.toLowerCase() : '';
+    const box = typeof data?.box === 'string' ? data.box : '';
+    const base = Number(data?.base);
+    if (!AUTH_RE.test(auth) || !AUTH_RE.test(next) || !box || box.length > BOX_MAX || !Number.isInteger(base)) return err(400, 'input');
+    if (await tooMany(db, 'member_fails', me, FAILS_PER_HOUR)) return err(429, 'wait');
+    const a = await one<{ salt: string; hash: string }>(db, 'SELECT salt, hash FROM members WHERE email = ?', me);
+    if (!a || !same(await slowHash(auth, a.salt), a.hash)) { await run(db, 'INSERT INTO member_fails(email, at) VALUES(?, ?)', me, now()); return err(401, 'wrong'); }
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const r = await run(db, 'UPDATE members SET salt = ?, hash = ?, box = ?, box_at = ?, size = ?, rev = rev + 1 WHERE email = ? AND rev = ?', salt, await slowHash(next, salt), box, now(), box.length, me, base);
+    if (!r.meta.changes) return err(409, 'stale');
+    // every other device signs in again with the new password
+    await run(db, 'DELETE FROM member_sessions WHERE email = ? AND token != ?', me, await sha256(bearer(req)!));
+    return ok({ rev: base + 1 });
+  }
+
   if (path === 'logout') {
-    const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') ?? '');
-    if (m) await run(db, 'DELETE FROM account_sessions WHERE token = ?', await sha256(m[1]));
+    const tok = bearer(req);
+    if (tok) await run(db, 'DELETE FROM member_sessions WHERE token = ?', await sha256(tok));
     return ok();
   }
 
   if (path === 'delete') {
-    const a = await one<{ salt: string; hash: string }>(db, 'SELECT salt, hash FROM accounts WHERE user = ?', me);
+    const a = await one<{ salt: string; hash: string }>(db, 'SELECT salt, hash FROM members WHERE email = ?', me);
     if (!a || !AUTH_RE.test(auth) || !same(await slowHash(auth, a.salt), a.hash)) return err(401, 'wrong');
-    await db.batch([
-      db.prepare('DELETE FROM accounts WHERE user = ?').bind(me),
-      db.prepare('DELETE FROM account_sessions WHERE user = ?').bind(me),
-      db.prepare('DELETE FROM account_fails WHERE user = ?').bind(me),
-    ]);
+    await db.batch(['members', 'member_sessions', 'member_fails', 'member_codes', 'member_mails'].map((t) => db.prepare(`DELETE FROM ${t} WHERE email = ?`).bind(me)));
     return ok();
   }
 
