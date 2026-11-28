@@ -102,6 +102,9 @@ export function PrivacySection() {
             {last ? `${when(last.at)} · ${last.ok ? 'موفق' : 'ناموفق'}${last.note ? ` · ${last.note}` : ''}` : 'هنوز چیزی فرستاده نشده.'}
             {queued ? ` · ${fa(queued)} مورد در صف` : ''}
           </span>
+          {last && !last.ok && last.note?.includes('قوانین') && (
+            <button className="btn btn-accent" style={{ height: 32, marginTop: 6, alignSelf: 'flex-start' }} onClick={() => dispatchEvent(new Event('ora:legal'))}>دیدن قوانین تازه و جواب دادن</button>
+          )}
         </div>
         {last && (
           <details>

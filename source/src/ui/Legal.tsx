@@ -2,8 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from '../core/state';
 import { fa } from '../core/dates';
-import { ALL_CONSENT, NO_CONSENT, currentLegal, privacyOf, serverBase, setConsent, setPrivacy, termsOk, type Legal } from '../core/remote';
-import { IconX } from './icons';
+import { ALL_CONSENT, NO_CONSENT, currentLegal, legalPending, privacyOf, serverBase, setConsent, setPrivacy, type Legal } from '../core/remote';
 
 const say = (text: string) => dispatchEvent(new CustomEvent('ora:say', { detail: { text } }));
 
@@ -30,8 +29,8 @@ export function LegalHost() {
     const t = window.setTimeout(async () => {
       const p = privacyOf();
       if (!serverBase(p)) return;
-      // Ask once; again only when the terms change after being accepted.
-      if (p.terms ? !(await termsOk(p)) : !p.declinedAt) void show();
+      // Every time Ora opens, until there is a clear yes or no to these terms.
+      if (await legalPending(p)) void show();
     }, 2500);
     return () => window.clearTimeout(t);
   }, [loaded, show]);
@@ -43,28 +42,26 @@ function LegalDialog({ legal, onClose }: { legal: Legal; onClose(): void }) {
   const changed = !!p.terms && p.terms.v !== legal.version;
   const [busy, setBusy] = useState(false);
   const skip = () => {
-    if (!p.terms || changed) {
-      if (p.terms) void setConsent(NO_CONSENT); else setPrivacy({ declinedAt: Date.now() });
-      say('باشد. اورآ کامل کار می‌کند و چیزی از تو فرستاده نمی‌شود. اگر نظرت عوض شد: تنظیمات › حریم خصوصی و داده‌ها.');
-    }
+    setPrivacy({ declinedAt: Date.now(), declinedV: legal.version });
+    void setConsent(NO_CONSENT);
+    say('باشد. اورآ کامل کار می‌کند و چیزی از تو فرستاده نمی‌شود. اگر نظرت عوض شد: تنظیمات › حریم خصوصی و داده‌ها.');
     onClose();
   };
   const accept = async () => {
     setBusy(true);
-    setPrivacy({ terms: { v: legal.version, at: Date.now() }, declinedAt: undefined });
+    setPrivacy({ terms: { v: legal.version, at: Date.now() }, declinedAt: undefined, declinedV: undefined });
     await setConsent(ALL_CONSENT);
     say('ممنون! از این به بعد اورآ جمله‌ها را کم‌کم با سلیقه‌ات جور می‌کند.');
     onClose();
   };
   return (
-    <div className="dlg-backdrop legal-backdrop" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
+    <div className="dlg-backdrop legal-backdrop" onKeyDown={(e) => { if (e.key === 'Escape') e.stopPropagation(); }}>
       <div role="dialog" aria-modal="true" aria-label={legal.title} className="legal legal-one glass">
         <header className="legal-head">
           <div>
             <h2>{changed ? 'قوانین اورآ کمی به‌روز شد' : 'قبل از شروع، یک نکته‌ی کوتاه'}</h2>
             <span className="faint">{legal.title} · نسخه‌ی {fa(legal.version)}</span>
           </div>
-          <button className="icon-btn" aria-label="بستن" onClick={onClose}><IconX size={18} /></button>
         </header>
         <div className="legal-body scroll" tabIndex={0} aria-label="خلاصه‌ی قوانین">
           <ul className="legal-points">{legal.summary.map((s, i) => <li key={i}>{s}</li>)}</ul>
@@ -78,9 +75,10 @@ function LegalDialog({ legal, onClose }: { legal: Legal; onClose(): void }) {
         </div>
         <footer className="legal-foot">
           <div className="legal-btns">
-            <button className="btn btn-accent legal-accept" disabled={busy} onClick={() => void accept()} autoFocus>قبول دارم</button>
-            <button className="btn-link legal-skip" onClick={skip}>ادامه بدون ارسال</button>
+            <button className="btn btn-accent legal-accept" disabled={busy} onClick={() => void accept()} autoFocus>بله، قبول دارم</button>
+            <button className="btn legal-skip" disabled={busy} onClick={skip}>نه، چیزی نفرست</button>
           </div>
+          <span className="faint legal-note">هر دو جواب درست است: با «نه» هم اورآ کامل کار می‌کند. تا جواب ندهی، این پیام هر بار که اورآ را باز کنی می‌آید. بعداً هم از «حریم خصوصی و داده‌ها» عوضش می‌کنی.</span>
         </footer>
       </div>
     </div>

@@ -15,6 +15,8 @@ export interface PrivacySettings {
   consent: Consent;
   terms?: { v: string; at: number };
   declinedAt?: number;
+  /** the terms version answered «نه» to; asked again only when the terms change */
+  declinedV?: string;
   id?: string;
   lastSync: number;
   lastPack: number;
@@ -104,6 +106,14 @@ export async function currentLegal(): Promise<Legal> {
 }
 export async function termsOk(p = privacyOf()): Promise<boolean> {
   return !!p.terms && p.terms.v === (await currentLegal()).version;
+}
+/** Still waiting for a yes or a no to the current terms? */
+export async function legalPending(p = privacyOf()): Promise<boolean> {
+  const v = (await currentLegal()).version;
+  if (p.terms?.v === v || p.declinedV === v) return false;
+  // someone who said no before answers were kept per version: that no still stands
+  if (!p.terms && p.declinedAt && !p.declinedV) return false;
+  return true;
 }
 export function serverBase(p = privacyOf()): string | null {
   const s = p.server.trim().replace(/\/+$/, '');
@@ -202,6 +212,7 @@ export async function syncNow(force = false): Promise<SentRecord | null> {
     if (status === 409) {
       await refreshLegal();
       rec = { at: Date.now(), payload, ok: false, note: 'قوانین تازه‌ای آمده؛ تا پذیرفته نشود چیزی فرستاده نمی‌شود.' };
+      dispatchEvent(new Event('ora:legal'));
     } else if (status === 429) {
       // Too soon after the last one: try once more when the server says (so a switch-off still lands).
       retryTimer ||= window.setTimeout(() => { retryTimer = 0; void syncNow(true).catch(() => null); }, (Number(data.retry) || 30) * 1000 + 500);

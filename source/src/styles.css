@@ -1637,20 +1637,21 @@ html.is-phone body {
   font-size: 13px;
 }
 .legal-one .legal-btns {
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: stretch;
-  gap: 4px;
+  gap: 8px;
 }
+.legal-one .legal-btns > .btn { flex: 1; }
 .legal-accept {
   height: 44px;
   font-size: 15px;
 }
 .legal-skip {
-  color: var(--text-3);
-  align-self: center;
-  padding: 6px;
-  font-size: 12.5px;
+  height: 44px;
+  font-size: 15px;
 }
+.legal-note { display: block; margin-top: 8px; font-size: 12px; line-height: 1.8; text-align: center; }
 .privacy-master {
   border: 1px solid var(--line);
   border-radius: 14px;
