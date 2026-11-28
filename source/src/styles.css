@@ -2331,8 +2331,41 @@ body:has(.gal-bd) .ora-tip, body:has(.gal-bd) .tour-nudge, body:has(.gal-bd) .nw
 .qk-btn { height: 34px; font-size: 12.5px; align-self: flex-start; }
 .qk-all { align-self: center; margin-top: 6px; }
 @media (max-width: 720px) { .qk-grid { grid-template-columns: 1fr; } }
-/* the ⋯ on a widget: sits on the top edge, only on hover or keyboard focus */
-.w-more { position: absolute; top: 0; left: 50%; transform: translate(-50%, -45%); z-index: 3; width: 34px; height: 20px; border-radius: 10px; display: grid; place-items: center; border: 1px solid var(--line-2); background: rgba(14,16,22,.92); color: var(--text-2); cursor: pointer; opacity: 0; transition: opacity .18s, color .18s; }
-section[data-widget]:hover > .w-more, .w-more:focus-visible { opacity: 1; }
-.w-more:hover { color: var(--accent); border-color: var(--accent); }
-@media (hover: none) { .w-more { display: none; } }
+.w-menu { position: fixed; z-index: 120; min-width: 200px; padding: 6px; border-radius: 14px; display: flex; flex-direction: column; --glass-solid: rgba(14,16,22,.97); box-shadow: 0 18px 40px rgba(0,0,0,.5), 0 0 0 1px var(--line-2); animation: nw-fade .12s; }
+.w-menu button { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 9px; font-size: 13px; color: var(--text); }
+.w-menu button:hover, .w-menu button:focus-visible { background: var(--fill-2); }
+.meaning-en { display: flex; flex-direction: column; gap: 4px; }
+.meaning-lbl { font-size: 11px; color: var(--accent); font-weight: 700; }
+.meaning-fa { margin: 0 0 4px; font-size: 15px; line-height: 1.9; color: var(--text); }
+.meaning-words { display: flex; flex-wrap: wrap; gap: 6px; }
+.meaning-words span { font-size: 12px; padding: 2px 9px; border-radius: 9px; background: var(--fill-2); color: var(--text-2); }
+
+/* ---------- منوی من (profile ring) ---------- */
+.pm { position: fixed; z-index: 110; width: 300px; padding: 10px; border-radius: 20px; display: flex; flex-direction: column; gap: 4px; --glass-solid: rgba(13,15,21,.97); box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px var(--line-2); animation: gal-up .3s cubic-bezier(.2,.8,.2,1); }
+.pm-head { display: flex; align-items: center; gap: 10px; padding: 6px 6px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.pm-head > div { display: flex; flex-direction: column; min-width: 0; }
+.pm-head b { font-size: 15px; }
+.pm-head .faint { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; }
+.pm-row:hover, .pm-row:focus-visible { background: var(--fill-2); }
+.pm-row[disabled] { opacity: .7; cursor: progress; }
+.pm-row > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.pm-row b { font-size: 13.5px; }
+.pm-row small { font-size: 11.5px; color: var(--text-3); }
+.pm-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--fill-2); color: var(--accent); font-size: 16px; flex: none; }
+.pm-thumbs { display: flex; flex: none; }
+.pm-thumbs img { width: 26px; height: 34px; object-fit: cover; border-radius: 7px; margin-inline-start: -10px; border: 1.5px solid #0d0f15; }
+.pm-thumbs img:first-child { margin-inline-start: 0; }
+.pm-block { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+.pm-block small { font-size: 11.5px; }
+.pm-swatches { display: flex; gap: 8px; }
+.pm-swatches .swatch { width: 26px; height: 26px; }
+.pm-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.pm-chips .qk-chip { height: 28px; padding: 0 11px; font-size: 12px; }
+.pm-foot { display: flex; gap: 14px; padding: 8px 8px 2px; border-top: 1px solid var(--line); margin-top: 4px; }
+.pm-foot .btn-link { font-size: 12.5px; }
+.gal-credit { font-size: 10.5px; color: var(--text-3); padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gal-about { font-size: 11.5px; line-height: 1.9; margin: 0; }
+.gal-frame.loading::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.45) radial-gradient(circle, transparent 14px, transparent 15px); }
+.gal-frame.loading::before { content: ''; position: absolute; z-index: 1; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: #fff; animation: gal-spin .8s linear infinite; }
+@keyframes gal-spin { to { transform: rotate(360deg); } }

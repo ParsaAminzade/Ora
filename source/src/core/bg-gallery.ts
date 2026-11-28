@@ -3,10 +3,11 @@
 // src/assets/gallery/<id>.jpg; the 3D scenes use their CSS previews.
 import type { Background } from './state';
 import * as S from '../bg/gallery-shaders';
+import PHOTOS from '../data/bg-photos.json';
 
-export type GalleryTag = 'space' | 'nature' | 'calm' | 'color' | 'dark' | 'live';
-export const GALLERY_TAGS: [GalleryTag | 'all', string][] = [
-  ['all', 'همه'], ['space', 'فضا'], ['nature', 'طبیعت'], ['calm', 'آرام و ساده'], ['color', 'رنگی و شاد'], ['dark', 'تیره و متمرکز'], ['live', 'با موس زنده می‌شود'],
+export type GalleryTag = 'space' | 'nature' | 'calm' | 'color' | 'dark' | 'live' | 'photo' | 'art' | 'abstract';
+export const GALLERY_TAGS: [GalleryTag | 'all' | 'moving', string][] = [
+  ['all', 'همه'], ['moving', 'متحرک'], ['photo', 'عکس'], ['art', 'تصویرسازی'], ['abstract', 'انتزاعی'], ['space', 'فضا'], ['nature', 'طبیعت'], ['calm', 'آرام و ساده'], ['color', 'رنگی و شاد'], ['dark', 'تیره و متمرکز'], ['live', 'با موس زنده می‌شود'],
 ];
 
 export interface GalleryItem {
@@ -19,6 +20,8 @@ export interface GalleryItem {
   preview?: string;
   /** made by Ora's developer */
   by?: string;
+  /** a still picture from a freely licensed collection, downloaded on first use */
+  photo?: { by: string; license: string; from: string; url: string };
 }
 
 const sh = (shader: string, dim = 0, fps: Background['fps'] = 30): Partial<Background> => ({ kind: 'shader', shader, dim, fps });
@@ -47,6 +50,15 @@ export const GALLERY: GalleryItem[] = [
   { id: 'synth', name: 'سینت‌ویو', line: 'خورشید نئونی و زمین شطرنجی دهه‌ی هشتاد.', tags: ['color'], bg: sh(S.SH_SYNTH, 10) },
   { id: 'orbs', name: 'اجرام شناور', line: 'گوی‌های براق که در مه شناورند.', tags: ['color', 'calm'], bg: { kind: 'scene', scene: 'orbs', sceneColor: '#D9B77E', dim: 0 }, preview: 'pv-orbs' },
 ];
+
+/** Pictures from the default wallpaper sets of elementary OS, Pop!_OS, KDE Plasma and GNOME — each
+ *  one chosen by a design team and shipped to millions of desktops. Full files live in the Ora repo
+ *  (server/public/wallpapers) and are fetched once, when picked. Credits: server/public/wallpapers/CREDITS.md */
+export const PHOTO_ITEMS: GalleryItem[] = (PHOTOS as { id: string; name: string; tags: string[]; dim: number; by: string; license: string; from: string; url: string }[]).map((p) => ({
+  id: p.id, name: p.name, line: '', tags: p.tags as GalleryTag[], bg: { kind: 'image', dim: p.dim },
+  photo: { by: p.by, license: p.license, from: p.from, url: p.url },
+}));
+export const ALL_ITEMS: GalleryItem[] = [...GALLERY, ...PHOTO_ITEMS];
 
 /** The prompt to give any AI chat: it asks a few questions, then writes a background Ora can run. */
 export const AI_PROMPT = `تو طراح پس‌زمینه‌ی متحرک برای «اورآ» هستی؛ اورآ صفحه‌ی تب جدید مرورگر است که ساعت، کارها و یک جمله روی پس‌زمینه نشان می‌دهد.

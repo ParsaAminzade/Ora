@@ -9,7 +9,8 @@ import { explainLine } from './sentences';
 import { useStore } from './state';
 
 export type MeaningSrc = 'ganjoor' | 'ora' | 'ai';
-export interface Meaning { text: string; src: MeaningSrc }
+/** For an English line: the Persian translation and a few words, besides the idea (text). */
+export interface Meaning { text: string; src: MeaningSrc; fa?: string; words?: [string, string][] }
 export const MEANING_LABEL: Record<MeaningSrc, string> = { ganjoor: 'معنی از گنجور', ora: 'برداشت اورآ', ai: 'توضیح مدل محلی' };
 
 /** Readings for the built-in classical couplets and the three «gold» lines. */
@@ -36,6 +37,13 @@ const BUILTIN: Record<string, string> = {
   'gold-3': 'ترس بیشتر از تصورِ خودمان می‌آید تا از خودِ موقعیت؛ ذهن در ابهام بدترین حالت‌ها را می‌سازد.',
 };
 
+type EnMeaning = { fa: string; idea: string; words: [string, string][] };
+let en: Record<string, EnMeaning> | null = null;
+async function enMeanings(): Promise<Record<string, EnMeaning>> {
+  if (!en) en = (await import('../data/en-meanings.json')).default as unknown as Record<string, EnMeaning>;
+  return en;
+}
+
 let ora: Record<string, string> | null = null;
 async function oraMeanings(): Promise<Record<string, string>> {
   if (!ora) ora = (await import('../data/meanings.json')).default as Record<string, string>;
@@ -47,6 +55,10 @@ export async function meaningOf(s: Sentence): Promise<Meaning | null> {
   if (s.meaning && s.meaningSrc === 'ganjoor') return { text: s.meaning, src: 'ganjoor' };
   if (s.meaning && s.meaningSrc === 'ora') return { text: s.meaning, src: 'ora' }; // written on the Ora server
   if (BUILTIN[s.id]) return { text: BUILTIN[s.id], src: 'ora' };
+  if (s.lang === 'en' || /-en-/.test(s.id)) {
+    const e = (await enMeanings())[s.id];
+    if (e) return { text: e.idea, src: 'ora', fa: e.fa, words: e.words };
+  }
   const m = (await oraMeanings())[s.id];
   if (m) return { text: m, src: 'ora' };
   const g = /^g-(\d+)-(\d+)$/.exec(s.id);

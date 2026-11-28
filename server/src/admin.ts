@@ -109,6 +109,11 @@ async function dashboard(c: Ctx) {
       .map((r) => [WHY[r.kind.split(':')[1]] ?? r.kind, r.n]);
   }
   const less = await top(db, ['less'], 90);
+  // the gallery: how many people tried each background, and how many kept it for days (the real vote)
+  const bgs = await all<{ ref: string; tried: number; kept: number }>(db, `SELECT ref,
+      COUNT(DISTINCT CASE WHEN kind = 'bg-try' THEN install END) AS tried,
+      COUNT(DISTINCT CASE WHEN kind = 'bg-keep' THEN install END) AS kept
+    FROM signals WHERE kind IN ('bg-try', 'bg-keep') AND day >= date('now', '-90 day') GROUP BY ref ORDER BY kept DESC, tried DESC LIMIT 25`);
   const latest = await kvGet<Record<string, string> | null>(db, 'latest', null);
   const announce = await kvGet<Record<string, string> | null>(db, 'announce', null);
   const pname: Record<string, string> = { extension: 'افزونه‌ی کروم', web: 'اپ گوشی/وب' };
@@ -136,6 +141,7 @@ async function dashboard(c: Ctx) {
       <h2 style="margin-top:20px">علایق</h2>${ints.length ? `<div class="bars">${ints.map(([k, v]) => bar(k, v, ints[0][1])).join('')}</div>` : empty('هنوز کسی علاقه‌ای ننوشته')}</div>
   </div>
   <div class="grid2" style="margin-top:16px">
+    <div class="card"><h2>پس‌زمینه‌های گالری (۹۰ روز)</h2><p class="muted" style="margin:0 0 8px;font-size:12px">«نگه داشت» یعنی بعد از سه روز هنوز همان پس‌زمینه را داشت؛ این از تعداد امتحان مهم‌تر است.</p>${bgs.length ? `<table><tr><th>پس‌زمینه</th><th>امتحان</th><th>نگه داشت</th><th>نرخ ماندن</th></tr>${bgs.map((b) => `<tr><td class="ltr">${esc(b.ref)}</td><td>${fa(b.tried)}</td><td>${fa(b.kept)}</td><td>${b.tried ? fa(Math.round((100 * b.kept) / b.tried)) + '٪' : '—'}</td></tr>`).join('')}</table>` : empty()}</div>
     <div class="card"><h2>بیشترین «کمتر از این»</h2>${less.length ? `<ol class="lines">${less.map(lineItem).join('')}</ol>` : empty()}</div>
     <div class="card"><h2>نسخه‌های نصب‌شده</h2>${versions.length ? `<div class="bars">${versions.map((r) => bar(r.v, r.n, versions[0].n, true)).join('')}</div>` : empty()}</div>
   </div>`;

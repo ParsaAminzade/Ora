@@ -32,16 +32,7 @@ const SESSION_DAYS = 400;
 const CODE_MIN = 15;
 const MAILS_PER_HOUR = 5;
 
-export const ACCOUNT_SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS members (
-    email TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER NOT NULL, verified INTEGER NOT NULL DEFAULT 0,
-    rev INTEGER NOT NULL DEFAULT 0, box TEXT, box_at INTEGER, size INTEGER NOT NULL DEFAULT 0)`,
-  `CREATE TABLE IF NOT EXISTS member_sessions (token TEXT PRIMARY KEY, email TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS member_sessions_email ON member_sessions(email)`,
-  `CREATE TABLE IF NOT EXISTS member_fails (email TEXT NOT NULL, at INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS member_codes (email TEXT NOT NULL, purpose TEXT NOT NULL, code TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (email, purpose))`,
-  `CREATE TABLE IF NOT EXISTS member_mails (email TEXT NOT NULL, at INTEGER NOT NULL)`,
-];
+export { ACCOUNT_SCHEMA } from './account-schema';
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const unhex = (s: string) => new Uint8Array(s.match(/../g)!.map((h) => parseInt(h, 16)));
@@ -64,9 +55,18 @@ async function newSession(db: D1Database, email: string): Promise<string> {
   await run(db, 'INSERT INTO member_sessions(token, email, created, seen) VALUES(?, ?, ?, ?)', await sha256(token), email, t, t);
   return token;
 }
-const bearer = (req: Request) => /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') ?? '')?.[1];
-async function sessionOf(db: D1Database, req: Request): Promise<string | null> {
-  const tok = bearer(req);
+// The token normally comes as «Authorization: Bearer …». Some proxies and filtering boxes strip that
+// header, so it may also come as X-Ora-Token or inside the JSON body (_t). Never in the URL.
+const TOKEN_RE = /^[0-9a-f]{64}$/;
+const bearer = (req: Request, data: Record<string, unknown> | null = null) => {
+  const bodyToken = typeof data?._t === 'string' ? data._t.toLowerCase() : undefined;
+  const h = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') ?? '')?.[1];
+  if (h) return h;
+  const x = (req.headers.get('X-Ora-Token') ?? '').toLowerCase();
+  if (TOKEN_RE.test(x)) return x;
+  return bodyToken && TOKEN_RE.test(bodyToken) ? bodyToken : undefined;
+};
+async function sessionOf(db: D1Database, tok: string | undefined): Promise<string | null> {
   if (!tok) return null;
   const key = await sha256(tok);
   const r = await one<{ email: string; seen: number }>(db, 'SELECT email, seen FROM member_sessions WHERE token = ?', key);
@@ -139,6 +139,7 @@ export async function account(req: Request, env: Env, path: string, data: Record
   const db = env.DB;
   const email = typeof data?.email === 'string' ? data.email.trim().toLowerCase() : '';
   const auth = typeof data?.auth === 'string' ? data.auth.toLowerCase() : '';
+  const token = bearer(req, data);
 
   if (path === 'check') {
     if (!EMAIL_RE.test(email)) return err(400, 'email');
@@ -188,7 +189,7 @@ export async function account(req: Request, env: Env, path: string, data: Record
     return ok({ token: await newSession(db, email), rev: a?.rev ?? 0, verified: true });
   }
 
-  const me = await sessionOf(db, req);
+  const me = await sessionOf(db, token);
   if (!me) return err(401, 'session');
 
   if (path === 'me') {
@@ -209,7 +210,7 @@ export async function account(req: Request, env: Env, path: string, data: Record
     return ok({ verified: true });
   }
 
-  if (path === 'data' && req.method === 'GET') {
+  if (path === 'data' && (req.method === 'GET' || (req.method === 'POST' && data?.read === true))) {
     const a = await one<{ rev: number; box: string | null; box_at: number | null; verified: number }>(db, 'SELECT rev, box, box_at, verified FROM members WHERE email = ?', me);
     if (!a) return err(401, 'session');
     return ok({ email: me, rev: a.rev, box: a.box ?? undefined, at: a.box_at ?? undefined, verified: !!a.verified });
@@ -239,12 +240,12 @@ export async function account(req: Request, env: Env, path: string, data: Record
     const r = await run(db, 'UPDATE members SET salt = ?, hash = ?, box = ?, box_at = ?, size = ?, rev = rev + 1 WHERE email = ? AND rev = ?', salt, await slowHash(next, salt), box, now(), box.length, me, base);
     if (!r.meta.changes) return err(409, 'stale');
     // every other device signs in again with the new password
-    await run(db, 'DELETE FROM member_sessions WHERE email = ? AND token != ?', me, await sha256(bearer(req)!));
+    await run(db, 'DELETE FROM member_sessions WHERE email = ? AND token != ?', me, await sha256(token!));
     return ok({ rev: base + 1 });
   }
 
   if (path === 'logout') {
-    const tok = bearer(req);
+    const tok = token;
     if (tok) await run(db, 'DELETE FROM member_sessions WHERE token = ?', await sha256(tok));
     return ok();
   }

@@ -219,10 +219,12 @@ async function call(path: string, init: { method?: string; body?: unknown; token
   const base = serverBase();
   if (!base) return { ok: false, error: 'net' };
   try {
+    // The token rides in the header and, because some proxies strip Authorization, also in the body.
+    const body = init.body || init.token ? { ...(init.body as object ?? {}), ...(init.token ? { _t: init.token } : {}) } : undefined;
     const r = await fetch(`${base}/api/account/${path}`, {
-      method: init.method ?? (init.body ? 'POST' : 'GET'), cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}) },
-      body: init.body ? JSON.stringify(init.body) : undefined,
+      method: init.method ?? (body ? 'POST' : 'GET'), cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', ...(init.token ? { Authorization: `Bearer ${init.token}`, 'X-Ora-Token': init.token } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(30_000),
     });
     return await r.json();
@@ -348,7 +350,7 @@ export function syncNow(): Promise<string | null> {
         const a = await accountOf();
         if (!a) return null;
         let base = a.rev;
-        const got = await call('data', { token: a.token });
+        const got = await call('data', { body: { read: true }, token: a.token });
         if (!got.ok) return fail(a, got.error);
         if (typeof got.box === 'string' && Number(got.rev) !== a.rev) {
           try { await apply(await unseal<Box>(a.key, got.box)); } catch { return fail(a, 'lock'); }

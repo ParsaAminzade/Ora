@@ -6,7 +6,6 @@ import { PlannerSection } from './settings/PlannerSection';
 import { CoachSection } from './settings/CoachSection';
 import { PrivacySection, ProfileSection } from './settings/PrivacySection';
 import { AccountSection } from './settings/AccountSection';
-import { openProfile, ProfileRing } from './ProfileRing';
 import { TourSection } from './Tour';
 import { NewsSection } from './News';
 import { APP_VERSION, IS_EXTENSION, IS_WEB_BUILD, usePhone } from '../core/platform';
@@ -25,6 +24,7 @@ import { CalDavSection } from './settings/CalDavSection';
 import { ModesSection } from './settings/ModesSection';
 import { SentencesSection } from './settings/SentencesSection';
 import { FontsSection } from './settings/FontsSection';
+import { ProfileButton } from './ProfileMenu';
 import { QuickSection } from './settings/QuickSection';
 import { openGallery, galleryThumb } from './BgGallery';
 import { ModeButton } from './Modes';
@@ -62,7 +62,7 @@ export function Rail() {
       <button className="icon-btn" aria-label="پروژه‌ها" title="پروژه‌ها" onClick={() => dispatchEvent(new CustomEvent('ora:projects', { detail: {} }))}><IconFolder /></button>
       <button className="icon-btn" aria-label="گفتگو با اورآ" title="گفتگو با اورآ: اولویت‌ها، نگرانی‌ها، عقب‌ماندن‌ها" onClick={() => dispatchEvent(new CustomEvent('ora:coach', { detail: {} }))}><IconChat /></button>
       <div style={{ flex: 1 }} />
-      <ProfileRing size={36} onClick={openProfile} />
+      <ProfileButton size={36} />
       <button className="icon-btn" aria-label="شخصی‌سازی" title="شخصی‌سازی" aria-pressed={panel === 'settings'} onClick={() => setPanel(panel === 'settings' ? 'none' : 'settings')}>
         <IconSliders />
       </button>

@@ -23,7 +23,7 @@ const LINE_RE = /^[A-Za-z0-9:_-]{1,80}$/;
 const EMAIL_RE = /^[^@\s]{1,64}@[^@\s]{1,100}\.[^@\s]{2,20}$/;
 const VERSION_RE = /^(\d{1,4}(\.\d{1,4}){0,3}|dev)$/;
 const UNCLEAR_WHY = ['words', 'point', 'context', 'long'];
-const LINE_KINDS = new Set(['like', 'save', 'less', 'unclear', ...UNCLEAR_WHY.map((w) => `unclear:${w}`)]);
+const LINE_KINDS = new Set(['like', 'save', 'less', 'unclear', ...UNCLEAR_WHY.map((w) => `unclear:${w}`), 'bg-try', 'bg-keep']);
 // Must match SEARCH_CATS in the extension (src/core/remote.ts).
 export const SEARCH_CATS: Record<string, string> = {
   study: 'درس و پژوهش', code: 'برنامه‌نویسی و فناوری', work: 'کار و شغل', language: 'زبان و ترجمه', video: 'ویدیو',
@@ -36,7 +36,7 @@ const SYNC_GAP_DEFAULT = 30; // seconds between two syncs of one install (SYNC_G
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*', // the extension calls from chrome-extension://…; no cookies are used here
   'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Ora-Token',
   'Access-Control-Max-Age': '86400',
 };
 const out = (body: unknown, status = 200, extra: Record<string, string> = {}) => json(body, status, { ...CORS, ...extra });

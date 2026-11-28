@@ -171,6 +171,12 @@ export async function noteLine(s: Pick<Sentence, 'id' | 'source' | 'text' | 'by'
   if (!p.consent.likes || !serverBase(p) || !sharable(s)) return;
   await queue({ k: kind, r: s.id, ...(s.source === 'classic' ? { t: s.text.slice(0, 300), by: s.by?.slice(0, 60) } : {}) });
 }
+/** bg-try · bg-keep on a gallery background (only the gallery's own ids, never your files or code) */
+export async function noteBackground(id: string, kind: 'bg-try' | 'bg-keep') {
+  const p = privacyOf();
+  if (!p.consent.likes || !serverBase(p) || !/^[A-Za-z0-9:_-]{1,80}$/.test(id)) return;
+  await queue({ k: kind, r: id });
+}
 export async function noteSearch(q: string, engine?: string) {
   const p = privacyOf();
   if (!p.consent.search || !serverBase(p)) return;

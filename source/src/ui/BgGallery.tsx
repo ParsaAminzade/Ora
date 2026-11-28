@@ -5,14 +5,63 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore, activeMode, type Background } from '../core/state';
-import { GALLERY, GALLERY_TAGS, AI_PROMPT, type GalleryItem, type GalleryTag } from '../core/bg-gallery';
+import { ALL_ITEMS, GALLERY_TAGS, AI_PROMPT, type GalleryItem, type GalleryTag } from '../core/bg-gallery';
+import { noteBackground } from '../core/remote';
 import { sameLook, saveBackground } from '../core/backgrounds';
 import { db, uid } from '../core/db';
 import { fa } from '../core/dates';
 import { IconCheck, IconX } from './icons';
 
-const THUMBS = import.meta.glob('../assets/gallery/*.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const thumbOf = (id: string) => THUMBS[`../assets/gallery/${id}.jpg`];
+const THUMBS = import.meta.glob('../assets/gallery/*.{jpg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const thumbOf = (id: string) => THUMBS[`../assets/gallery/${id}.jpg`] ?? THUMBS[`../assets/gallery/${id}.webp`];
+
+/* ---------- pictures: fetched once, from whichever mirror answers ---------- */
+const WP = 'server/public/wallpapers';
+const MIRRORS = (id: string) => [
+  `https://api.github.com/repos/ParsaAminzade/Ora/contents/${WP}/${id}.webp?ref=main`,
+  `https://raw.githubusercontent.com/ParsaAminzade/Ora/main/${WP}/${id}.webp`,
+  `https://cdn.jsdelivr.net/gh/ParsaAminzade/Ora@main/${WP}/${id}.webp`,
+  `https://ora.p128parsa.workers.dev/wallpapers/${id}.webp`,
+];
+const PA = 'ora:photo-assets';
+const photoAssets = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(PA) ?? '{}'); } catch { return {}; } };
+async function photoAsset(id: string): Promise<string> {
+  const known = photoAssets()[id];
+  if (known && (await db.assets.get(known))) return known;
+  let blob: Blob | null = null;
+  for (const url of MIRRORS(id)) {
+    try {
+      const r = await fetch(url, { headers: url.includes('api.github.com') ? { Accept: 'application/vnd.github.raw' } : {}, signal: AbortSignal.timeout(25_000) });
+      if (!r.ok) continue;
+      const b = await r.blob();
+      if (b.size > 10_000) { blob = new Blob([b], { type: 'image/webp' }); break; }
+    } catch { /* next mirror */ }
+  }
+  if (!blob) throw new Error('download');
+  const aid = uid();
+  await db.assets.put({ id: aid, kind: 'image', name: `${id}.webp`, mime: 'image/webp', blob, createdAt: Date.now() });
+  try { localStorage.setItem(PA, JSON.stringify({ ...photoAssets(), [id]: aid })); } catch { /* private */ }
+  return aid;
+}
+/** The look this gallery item gives, as stored (pictures point at their downloaded file). */
+const lookOf = (it: GalleryItem): Partial<Background> => (it.photo ? { ...it.bg, assetId: photoAssets()[it.id] } : it.bg);
+
+/* ---------- the real vote: tried, and still there three days later ---------- */
+const TRY = 'ora:bg-tried';
+function tried(it: GalleryItem) {
+  void noteBackground(it.id, 'bg-try');
+  try { localStorage.setItem(TRY, JSON.stringify({ id: it.id, at: Date.now() })); } catch { /* private */ }
+}
+/** Called once per page load: if the last gallery pick is still on the page after 3 days, it was kept. */
+export function checkKept() {
+  try {
+    const t = JSON.parse(localStorage.getItem(TRY) ?? 'null') as { id: string; at: number; kept?: boolean } | null;
+    if (!t || t.kept || Date.now() - t.at < 3 * 86400_000) return;
+    const it = ALL_ITEMS.find((x) => x.id === t.id);
+    if (it && sameLook(lookOf(it), current())) void noteBackground(it.id, 'bg-keep');
+    localStorage.setItem(TRY, JSON.stringify({ ...t, kept: true }));
+  } catch { /* private */ }
+}
 export const galleryThumb = thumbOf;
 
 export const openGallery = () => dispatchEvent(new Event('ora:gallery'));
@@ -57,7 +106,8 @@ function Thumb({ item }: { item: GalleryItem }) {
 }
 
 function Gallery({ onClose }: { onClose(): void }) {
-  const [tag, setTag] = useState<GalleryTag | 'all'>('all');
+  const [tag, setTag] = useState<GalleryTag | 'all' | 'moving'>('all');
+  const [loading, setLoading] = useState<string | null>(null);
   const [prev, setPrev] = useState<Partial<Background> | null>(null);
   const [peek, setPeek] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -65,7 +115,7 @@ function Gallery({ onClose }: { onClose(): void }) {
   const [msg, setMsg] = useState('');
   const live = useStore((s) => s.settings);
   const now = useMemo(() => current(), [live]); // eslint-disable-line react-hooks/exhaustive-deps
-  const list = tag === 'all' ? GALLERY : GALLERY.filter((g) => g.tags.includes(tag));
+  const list = tag === 'all' ? ALL_ITEMS : tag === 'moving' ? ALL_ITEMS.filter((g) => !g.photo) : ALL_ITEMS.filter((g) => g.tags.includes(tag));
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.dlg-backdrop:not(.gal-bd)')) { e.stopPropagation(); onClose(); } };
@@ -73,9 +123,19 @@ function Gallery({ onClose }: { onClose(): void }) {
     return () => removeEventListener('keydown', esc, true);
   }, [onClose]);
 
-  const pick = (it: GalleryItem) => {
+  const pick = async (it: GalleryItem) => {
+    if (loading) return;
     if (!prev) setPrev({ ...current() });
-    put(it.bg);
+    if (it.photo) {
+      setLoading(it.id); setMsg(`دارد «${it.name}» را می‌آورد… (فقط بار اول؛ بعدش بدون اینترنت هم هست)`);
+      try {
+        const assetId = await photoAsset(it.id);
+        put({ ...it.bg, kind: 'image', assetId });
+        void saveBackground({ ...useStore.getState().settings.background, ...it.bg, kind: 'image', assetId }, it.name);
+      } catch { setLoading(null); setMsg('دریافت عکس نشد. اینترنت را بررسی کن و دوباره بزن.'); return; }
+      setLoading(null);
+    } else put(it.bg);
+    tried(it);
     setMsg(`«${it.name}» روی صفحه است.`);
   };
   const undo = () => { if (prev) { put(prev); setPrev(null); setMsg('پس‌زمینه‌ی قبلی برگشت.'); } };
@@ -98,7 +158,7 @@ function Gallery({ onClose }: { onClose(): void }) {
         <header className="gal-head">
           <div>
             <b>گالری پس‌زمینه</b>
-            <span className="faint">{fa(GALLERY.length)} پس‌زمینه برای هر سلیقه. روی هر کدام بزن تا همین الان روی صفحه‌ات بیاید.</span>
+            <span className="faint">{fa(ALL_ITEMS.length)} پس‌زمینه برای هر سلیقه. روی هر کدام بزن تا همین الان روی صفحه‌ات بیاید.</span>
           </div>
           <button className="btn gal-peek" onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)}
             onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setPeek(true); }} onKeyUp={() => setPeek(false)} title="نگه دار تا صفحه را بدون گالری ببینی">نگه دار و ببین</button>
@@ -112,17 +172,19 @@ function Gallery({ onClose }: { onClose(): void }) {
         <div className="gal-body">
           <div className="gal-grid">
             {list.map((it) => {
-              const on = sameLook(it.bg, now);
+              const on = sameLook(lookOf(it), now);
               return (
-                <button key={it.id} className={`gal-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => pick(it)} style={{ '--i': String(list.indexOf(it)) } as CSSProperties}>
-                  <span className="gal-frame"><Thumb item={it} />{on && <span className="gal-on"><IconCheck size={14} /> روی صفحه</span>}</span>
+                <button key={it.id} className={`gal-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => void pick(it)} style={{ '--i': String(list.indexOf(it)) } as CSSProperties}>
+                  <span className={`gal-frame${loading === it.id ? ' loading' : ''}`}><Thumb item={it} />{on && <span className="gal-on"><IconCheck size={14} /> روی صفحه</span>}</span>
                   <span className="gal-name">{it.name}{it.by && <span className="gal-by">ساخت دولوپر</span>}</span>
-                  <span className="gal-line">{it.line}</span>
+                  {it.line && <span className="gal-line">{it.line}</span>}
+                  {it.photo && <span className="gal-credit">{it.photo.by} · {it.photo.license}</span>}
                 </button>
               );
             })}
           </div>
 
+          <p className="faint gal-about">عکس‌ها و تصویرسازی‌ها از مجموعه‌ی پس‌زمینه‌های elementary OS، Pop!_OS، KDE Plasma و GNOME‌اند؛ هر کدام را تیم طراحی آن سیستم انتخاب کرده و با مجوز آزاد (CC0، CC BY-SA، LGPL یا مجوز Unsplash) منتشر شده. هر عکس بار اول یک بار دریافت می‌شود و بعد بدون اینترنت هم هست.</p>
           <section className="gal-ai" aria-labelledby="gal-ai-h">
             <div className="gal-ai-text">
               <h3 id="gal-ai-h">پس‌زمینه‌ای فقط برای سلیقه‌ی خودت</h3>
@@ -156,6 +218,7 @@ function Gallery({ onClose }: { onClose(): void }) {
 
 export function GalleryHost() {
   const [open, setOpen] = useState(false);
+  useEffect(() => { const t = window.setTimeout(checkKept, 15_000); return () => window.clearTimeout(t); }, []);
   useEffect(() => {
     const on = () => { setOpen(true); useStore.getState().setPanel('none'); };
     addEventListener('ora:gallery', on);

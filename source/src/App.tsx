@@ -4,7 +4,7 @@ import { effectiveLook, useStore } from './core/state';
 import { AutoModeToast, NightLayer, useModeEngine, useModeHotkeys } from './ui/Modes';
 import { loadFont, SENTENCE_BUILTIN, stack } from './core/fonts';
 import { Background } from './ui/Background';
-import { Grid } from './ui/Grid';
+import { Grid, WidgetMenu } from './ui/Grid';
 import { schedulePrayerAlarms, watchInPage } from './core/reminders';
 import { migrateTasks } from './core/planner';
 import { watchBlocks } from './core/live';
@@ -182,6 +182,7 @@ export default function App() {
       <AutoModeToast />
       <TasteTest />
       <GalleryHost />
+      <WidgetMenu />
       <NewsHost />
       <DialogHost />
       <LiquidGlassHost />

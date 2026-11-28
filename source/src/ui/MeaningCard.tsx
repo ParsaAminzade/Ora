@@ -40,12 +40,24 @@ export function MeaningCard({ s, anchor, ask, onClose, onStillUnclear }: { s: Se
     <div ref={ref} role="dialog" aria-label="معنی جمله" className="glass meaning" style={{ left: pos.left, top: pos.top, width: pos.width }}>
       <div className="meaning-head">
         <IconBook size={16} />
-        <b>{ask ? 'شاید این کمک کند' : 'معنی'}</b>
+        <b>{ask ? 'شاید این کمک کند' : m?.fa ? 'معنی و مفهوم' : 'معنی'}</b>
         {m && <span className={`meaning-src src-${m.src}`}>{MEANING_LABEL[m.src]}</span>}
         <button className="icon-btn" aria-label="بستن" onClick={onClose} style={{ marginInlineStart: 'auto', width: 30, height: 30 }}><IconX size={14} /></button>
       </div>
       {m === undefined && <p className="faint meaning-text">…</p>}
+      {m?.fa && (
+        <div className="meaning-en">
+          <span className="meaning-lbl">ترجمه</span>
+          <p className="meaning-fa">{m.fa}</p>
+          <span className="meaning-lbl">مفهوم</span>
+        </div>
+      )}
       {m && <p className="meaning-text">{m.text}</p>}
+      {m?.words?.length ? (
+        <div className="meaning-words">
+          {m.words.map(([w, f]) => <span key={w}><bdi dir="ltr" lang="en">{w}</bdi> = {f}</span>)}
+        </div>
+      ) : null}
       {m === null && (
         <p className="faint meaning-text">برای این جمله هنوز معنی‌ای ثبت نشده.{hasModel() ? ' می‌توانی از مدل محلی بپرسی، یا برداشت خودت را بنویسی.' : ' برداشت خودت را بنویس؛ دفعه‌ی بعد همین را می‌بینی.'}</p>
       )}

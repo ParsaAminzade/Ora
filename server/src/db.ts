@@ -27,7 +27,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS push_due ON push_jobs(sent, at)`,
 ];
 
-import { ACCOUNT_SCHEMA } from './account';
+import { ACCOUNT_SCHEMA } from './account-schema';
 SCHEMA.push(...ACCOUNT_SCHEMA);
 
 let ready: Promise<void> | null = null;

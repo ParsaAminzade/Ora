@@ -35,6 +35,12 @@ function WidgetFrame({ inst, cell, editing, onStart }: {
       data-widget=""
       className={[card ? 'glass' : '', editing ? 'editing-card' : ''].filter(Boolean).join(' ') || undefined}
       onPointerDown={editing ? (e) => onStart(e, 'move', inst) : undefined}
+      onContextMenu={editing ? undefined : (e) => {
+        // right-click: this part's settings. Text, links and fields keep the browser's own menu.
+        if ((e.target as HTMLElement).closest('input, textarea, a, [contenteditable="true"]') || getSelection()?.toString()) return;
+        e.preventDefault();
+        dispatchEvent(new CustomEvent('ora:widget-menu', { detail: { x: e.clientX, y: e.clientY, name: def.name, section: SETTINGS_OF[inst.type] } }));
+      }}
       style={{
         position: 'absolute',
         right: inst.x * cell + g,
@@ -54,12 +60,6 @@ function WidgetFrame({ inst, cell, editing, onStart }: {
           <Comp id={inst.id} config={inst.config as never} setConfig={setConfig} editing={editing} />
         </ErrorBoundary>
       </div>
-      {!editing && SETTINGS_OF[inst.type] && (
-        <button className="w-more" aria-label={`تنظیمات ${def.name}`} title={`تنظیمات ${def.name}`}
-          onClick={() => dispatchEvent(new CustomEvent('ora:settings', { detail: { section: SETTINGS_OF[inst.type] } }))}>
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.8" fill="currentColor" /><circle cx="12" cy="12" r="1.8" fill="currentColor" /><circle cx="18" cy="12" r="1.8" fill="currentColor" /></svg>
-        </button>
-      )}
       {editing && (
         <>
           <span className="edit-chip">{def.name}</span>
@@ -81,6 +81,30 @@ function WidgetFrame({ inst, cell, editing, onStart }: {
         </>
       )}
     </section>
+  );
+}
+
+/** The small menu a right-click on a card opens. */
+export function WidgetMenu() {
+  const [m, setM] = useState<{ x: number; y: number; name: string; section?: string } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setM((e as CustomEvent).detail);
+    const off = () => setM(null);
+    addEventListener('ora:widget-menu', on);
+    addEventListener('pointerdown', off);
+    addEventListener('keydown', off);
+    addEventListener('blur', off);
+    return () => { removeEventListener('ora:widget-menu', on); removeEventListener('pointerdown', off); removeEventListener('keydown', off); removeEventListener('blur', off); };
+  }, []);
+  if (!m) return null;
+  const left = Math.min(m.x, innerWidth - 230), top = Math.min(m.y, innerHeight - 110);
+  const act = (f: () => void) => (e: RPointerEvent) => { e.stopPropagation(); setM(null); f(); };
+  return (
+    <div className="w-menu glass" role="menu" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
+      {m.section && <button role="menuitem" onPointerUp={act(() => dispatchEvent(new CustomEvent('ora:settings', { detail: { section: m.section } })))}>تنظیمات {m.name}</button>}
+      <button role="menuitem" onPointerUp={act(() => useStore.getState().setEditing(true))}>ویرایش چیدمان</button>
+      <button role="menuitem" onPointerUp={act(() => dispatchEvent(new CustomEvent('ora:settings', { detail: {} })))}>همه‌ی تنظیمات</button>
+    </div>
   );
 }
 
