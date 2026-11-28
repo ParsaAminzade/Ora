@@ -5,7 +5,7 @@ import { useStore } from '../../core/state';
 import { db } from '../../core/db';
 import { fa } from '../../core/dates';
 import { GROUP_NAMES, addSentence, exportMine, fetchApi, generateLine, groupOf, importPack, sourceLabel, type SourceGroup } from '../../core/sentences';
-import { Row, Section, Segmented, Slider } from '../Panels';
+import { More, Row, Section, Segmented, Slider } from '../Panels';
 import { GanjoorBox, TastePanel } from './TastePanel';
 import { IconDownload, IconUpload, IconX } from '../icons';
 import { NONE } from '../../core/none';
@@ -40,16 +40,6 @@ export function SentencesSection() {
   return (
     <div id="sentences-section">
       <Section title="جمله‌ها">
-        <span className="faint" style={{ fontSize: 12, lineHeight: 1.8 }}>هر منبع یک وزن دارد؛ صفر یعنی خاموش. جمله‌ای که در ۳۰ روز گذشته دیده‌ای کمتر برمی‌گردد. حالت فعلی، ساعت روز و حوزه‌ی تسک‌های مهمِ باز هم در انتخاب اثر دارند.</span>
-        <Row label="مراقب ورق زدن زیاد" hint="اگر جمله‌ها را پشت‌سرهم رد کنی، اورآ چند دقیقه «دیگری» را می‌بندد و تو را سراغ کارت می‌فرستد. بیشتر از ۲۰ جمله‌ی تازه در روز هم نشان نمی‌دهد تا کتابخانه زود تکراری نشود.">
-          <Segmented label="مراقب ورق زدن زیاد" value={bingeGuard === false ? 'off' : 'on'} options={[['on', 'روشن'], ['off', 'خاموش']] as const} onChange={(v) => setSettings({ bingeGuard: v === 'on' })} />
-        </Row>
-        <div className="set-grid2">
-        {(Object.keys(GROUP_NAMES) as SourceGroup[]).map((g) => (
-          <Slider key={g} label={<>{GROUP_NAMES[g]} <span className="faint" style={{ fontSize: 12 }}>({fa(counts[g] ?? 0)} جمله)</span></>} value={cfg.weights[g]} min={0} max={10} show={(v) => (v ? `وزن ${fa(v)}` : 'خاموش')}
-            onChange={(v) => set({ weights: { ...useStore.getState().settings.sentences.weights, [g]: v } })} />
-        ))}
-        </div>
         <Row label="تا واکنش نشان ندهم عوض نشود" hint="جمله همان‌جا می‌ماند تا یکی از دکمه‌های زیرش را بزنی (♥، کمتر، سنجاق، دیگری یا «نفهمیدم»)؛ بعد طبق «عوض شدن» جایش را به بعدی می‌دهد.">
           <Segmented label="تا واکنش نشان ندهم عوض نشود" value={(cfg.waitReaction ?? true) ? 'on' : 'off'} options={[['on', 'روشن'], ['off', 'خاموش']] as const} onChange={(v) => set({ waitReaction: v === 'on' })} />
         </Row>
@@ -97,9 +87,21 @@ export function SentencesSection() {
           </div>
         </div>
 
+        <More id="sent-src" label="بیشتر: منبع‌ها، وزن‌ها و ورق زدن زیاد">
+        <span className="faint" style={{ fontSize: 12, lineHeight: 1.8 }}>هر منبع یک وزن دارد؛ صفر یعنی خاموش. جمله‌ای که در ۳۰ روز گذشته دیده‌ای کمتر برمی‌گردد. حالت فعلی، ساعت روز و حوزه‌ی تسک‌های مهمِ باز هم در انتخاب اثر دارند.</span>
+        <Row label="مراقب ورق زدن زیاد" hint="اگر جمله‌ها را پشت‌سرهم رد کنی، اورآ چند دقیقه «دیگری» را می‌بندد و تو را سراغ کارت می‌فرستد. بیشتر از ۲۰ جمله‌ی تازه در روز هم نشان نمی‌دهد تا کتابخانه زود تکراری نشود.">
+          <Segmented label="مراقب ورق زدن زیاد" value={bingeGuard === false ? 'off' : 'on'} options={[['on', 'روشن'], ['off', 'خاموش']] as const} onChange={(v) => setSettings({ bingeGuard: v === 'on' })} />
+        </Row>
+        <div className="set-grid2">
+        {(Object.keys(GROUP_NAMES) as SourceGroup[]).map((g) => (
+          <Slider key={g} label={<>{GROUP_NAMES[g]} <span className="faint" style={{ fontSize: 12 }}>({fa(counts[g] ?? 0)} جمله)</span></>} value={cfg.weights[g]} min={0} max={10} show={(v) => (v ? `وزن ${fa(v)}` : 'خاموش')}
+            onChange={(v) => set({ weights: { ...useStore.getState().settings.sentences.weights, [g]: v } })} />
+        ))}
+        </div>
+        </More>
+
         <TastePanel />
 
-        <GanjoorBox />
 
         <h4 className="subhead">جمله‌ی خودت</h4>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} aria-label="جمله‌ی تازه" placeholder="یک جمله یا بیت (برای دو مصراع Enter بزن)"
@@ -116,6 +118,24 @@ export function SentencesSection() {
         })}>افزودن به جمله‌های من</button>
         <span className="faint" style={{ fontSize: 12 }}>از هر جا: Ctrl+K و بعد جمله را داخل «» بنویس.</span>
 
+        {msg && <span style={{ fontSize: 12, lineHeight: 1.7, color: msg.ok ? 'var(--accent)' : 'var(--danger)' }}>{msg.text}</span>}
+
+        <More id="sent-lib" label="بیشتر: کتابخانه و حوزه‌های زندگی">
+        <h4 className="subhead">کتابخانه</h4>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`جستجو میان ${fa(all.length)} جمله…`} aria-label="جستجوی جمله" style={input} />
+        {found.map((s) => (
+          <div key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '8px 10px', borderRadius: 10, background: 'var(--fill)', fontSize: 12, lineHeight: 1.8 }}>
+            <span style={{ flex: 1, whiteSpace: 'pre-line' }}>{s.text}<span className="faint"> — {s.by ? `${s.by} · ` : ''}{sourceLabel(s)}{s.likes ? ` · ♥${fa(s.likes)}` : ''}</span></span>
+            <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="حذف جمله" onClick={() => void db.sentences.delete(s.id)}><IconX size={13} /></button>
+          </div>
+        ))}
+
+        <h4 className="subhead">حوزه‌های زندگی</h4>
+        <input defaultValue={areas.join('، ')} aria-label="حوزه‌ها" onBlur={(e) => setSettings({ areas: [...new Set(e.target.value.split(/[،,]/).map((x) => x.trim()).filter(Boolean))] })} style={input} />
+        <span className="faint" style={{ fontSize: 12, lineHeight: 1.8 }}>با ویرگول جدا کن. روی هر تسک انتخاب می‌شوند (یا در متن تسک بنویس #پژوهش). جمله‌ای که حوزه‌اش با تمرکز امروزت یکی باشد بیشتر نشان داده می‌شود.</span>
+        </More>
+        <More id="sent-pack" label="بیشتر: گنجور، بسته‌ها و API">
+          <GanjoorBox />
         <h4 className="subhead">بسته‌ها و API</h4>
         <div style={{ display: 'flex', gap: 6 }}>
           <button className="btn" style={{ flex: 1 }} disabled={busy} onClick={() => packFile.current?.click()}><IconUpload size={15} />وارد کردن بسته</button>
@@ -141,20 +161,7 @@ export function SentencesSection() {
     "modes": ["work"] } ] }`}</pre>
           <p className="faint" style={{ lineHeight: 1.8 }}>آرایه‌ی ساده‌ی رشته‌ها یا یک شیء تکی مثل {'{ "quote": "…", "author": "…" }'} هم قبول است. جمله‌های API ذخیره می‌شوند و بدون اینترنت هم نمایش داده می‌شوند. اگر وزن API یا مدل بیشتر از صفر باشد، روزی یک بار خودکار به‌روز می‌شوند.</p>
         </details>
-        {msg && <span style={{ fontSize: 12, lineHeight: 1.7, color: msg.ok ? 'var(--accent)' : 'var(--danger)' }}>{msg.text}</span>}
-
-        <h4 className="subhead">کتابخانه</h4>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`جستجو میان ${fa(all.length)} جمله…`} aria-label="جستجوی جمله" style={input} />
-        {found.map((s) => (
-          <div key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '8px 10px', borderRadius: 10, background: 'var(--fill)', fontSize: 12, lineHeight: 1.8 }}>
-            <span style={{ flex: 1, whiteSpace: 'pre-line' }}>{s.text}<span className="faint"> — {s.by ? `${s.by} · ` : ''}{sourceLabel(s)}{s.likes ? ` · ♥${fa(s.likes)}` : ''}</span></span>
-            <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="حذف جمله" onClick={() => void db.sentences.delete(s.id)}><IconX size={13} /></button>
-          </div>
-        ))}
-
-        <h4 className="subhead">حوزه‌های زندگی</h4>
-        <input defaultValue={areas.join('، ')} aria-label="حوزه‌ها" onBlur={(e) => setSettings({ areas: [...new Set(e.target.value.split(/[،,]/).map((x) => x.trim()).filter(Boolean))] })} style={input} />
-        <span className="faint" style={{ fontSize: 12, lineHeight: 1.8 }}>با ویرگول جدا کن. روی هر تسک انتخاب می‌شوند (یا در متن تسک بنویس #پژوهش). جمله‌ای که حوزه‌اش با تمرکز امروزت یکی باشد بیشتر نشان داده می‌شود.</span>
+        </More>
       </Section>
     </div>
   );

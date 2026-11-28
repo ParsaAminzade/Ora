@@ -116,7 +116,7 @@ function Gallery({ onClose }: { onClose(): void }) {
               return (
                 <button key={it.id} className={`gal-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => pick(it)} style={{ '--i': String(list.indexOf(it)) } as CSSProperties}>
                   <span className="gal-frame"><Thumb item={it} />{on && <span className="gal-on"><IconCheck size={14} /> روی صفحه</span>}</span>
-                  <span className="gal-name">{it.name}{it.by && <span className="gal-by">ساخته‌ی {it.by}</span>}</span>
+                  <span className="gal-name">{it.name}{it.by && <span className="gal-by">ساخت دولوپر</span>}</span>
                   <span className="gal-line">{it.line}</span>
                 </button>
               );

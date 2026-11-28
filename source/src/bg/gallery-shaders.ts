@@ -9,7 +9,7 @@ float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return s; }
 `;
 
-/** Parsa's own black hole (the first version), as he wrote it. */
+/** The developer's own black hole (the first version), as written. */
 export const SH_BLACKHOLE = `// سیاه‌چاله: موس کمی می‌کشدش
 float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);

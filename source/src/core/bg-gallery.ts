@@ -24,8 +24,8 @@ export interface GalleryItem {
 const sh = (shader: string, dim = 0, fps: Background['fps'] = 30): Partial<Background> => ({ kind: 'shader', shader, dim, fps });
 
 export const GALLERY: GalleryItem[] = [
-  { id: 'blackhole', name: 'سیاه‌چاله', line: 'دیسک داغ و نوری که دور سیاهی خم می‌شود. موس را تکان بده تا کمی دنبالت بیاید.', tags: ['space', 'live'], bg: sh(S.SH_BLACKHOLE, 10), by: 'پارسا' },
-  { id: 'gargantua', name: 'گارگانتوا', line: 'همان سیاه‌چاله، بزرگ‌تر و واقعی‌تر؛ پشت دیسک بالای سایه قوس می‌زند.', tags: ['space'], bg: sh(S.SH_GARGANTUA, 10), by: 'پارسا' },
+  { id: 'blackhole', name: 'سیاه‌چاله', line: 'دیسک داغ و نوری که دور سیاهی خم می‌شود. موس را تکان بده تا کمی دنبالت بیاید.', tags: ['space', 'live'], bg: sh(S.SH_BLACKHOLE, 10), by: 'dev' },
+  { id: 'gargantua', name: 'گارگانتوا', line: 'همان سیاه‌چاله، بزرگ‌تر و واقعی‌تر؛ پشت دیسک بالای سایه قوس می‌زند.', tags: ['space'], bg: sh(S.SH_GARGANTUA, 10), by: 'dev' },
   { id: 'nebula', name: 'سحابی', line: 'ابرهای بنفش و آبی در فضای عمیق، با ستاره‌هایی که چشمک می‌زنند.', tags: ['space', 'color'], bg: sh(S.SH_NEBULA, 10) },
   { id: 'starfield', name: 'آسمان پرستاره', line: 'ستاره‌هایی که آرام از کنارت رد می‌شوند. سبک و همیشگی.', tags: ['space', 'calm', 'dark'], bg: { kind: 'starfield', dim: 0 }, preview: 'pv-galaxy' },
   { id: 'galaxy', name: 'کهکشان مارپیچی', line: 'یک کهکشان سه‌بعدی که دور خودش می‌چرخد.', tags: ['space'], bg: { kind: 'scene', scene: 'galaxy', sceneColor: '#B9A4F0', dim: 0 }, preview: 'pv-galaxy' },

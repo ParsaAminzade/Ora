@@ -4,6 +4,12 @@ import { getWidget } from '../core/widgets';
 import { IconResize, IconX } from './icons';
 import { ErrorBoundary } from './ErrorBoundary';
 
+/** Where each widget's own settings live (the ⋯ on the card opens them). */
+const SETTINGS_OF: Record<string, string> = {
+  sentence: 'جمله‌ها', search: 'موتور جستجو', weather: 'شهر', prayer: 'یادآوری زمان‌های روز', calendar: 'تقویم‌ها', agenda: 'تقویم‌ها', clock: 'تقویم‌ها',
+  tasks: 'برنامه‌ریزی', dayplan: 'برنامه‌ریزی', onetask: 'برنامه‌ریزی', assistant: 'هوش مصنوعی',
+};
+
 type Drag = { kind: 'move' | 'resize'; id: string; sx: number; sy: number; x0: number; y0: number; w0: number; h0: number; ignore: Set<string> };
 
 const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
@@ -48,6 +54,12 @@ function WidgetFrame({ inst, cell, editing, onStart }: {
           <Comp id={inst.id} config={inst.config as never} setConfig={setConfig} editing={editing} />
         </ErrorBoundary>
       </div>
+      {!editing && SETTINGS_OF[inst.type] && (
+        <button className="w-more" aria-label={`تنظیمات ${def.name}`} title={`تنظیمات ${def.name}`}
+          onClick={() => dispatchEvent(new CustomEvent('ora:settings', { detail: { section: SETTINGS_OF[inst.type] } }))}>
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.8" fill="currentColor" /><circle cx="12" cy="12" r="1.8" fill="currentColor" /><circle cx="18" cy="12" r="1.8" fill="currentColor" /></svg>
+        </button>
+      )}
       {editing && (
         <>
           <span className="edit-chip">{def.name}</span>

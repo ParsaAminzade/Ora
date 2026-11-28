@@ -19,10 +19,10 @@ function Sample({ id, text }: { id: string; text: string }) {
 }
 
 /** One <select> for every place that picks a font: Ora's own fonts first, then the ones you uploaded. */
-export function FontSelect({ value, onChange, first, label, style, extra }: { value: string; onChange: (v: string) => void; first: string; label: string; style?: React.CSSProperties; extra?: React.ReactNode }) {
+export function FontSelect({ value, onChange, first, label, style, extra, className }: { value: string; onChange: (v: string) => void; first: string; label: string; style?: React.CSSProperties; extra?: React.ReactNode; className?: string }) {
   const fonts = useFontAssets();
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} style={style}>
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} style={style} className={className}>
       <option value="">{first}</option>
       {extra}
       <optgroup label="همراه اورآ">{BUILTIN_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</optgroup>

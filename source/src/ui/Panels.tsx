@@ -25,6 +25,7 @@ import { CalDavSection } from './settings/CalDavSection';
 import { ModesSection } from './settings/ModesSection';
 import { SentencesSection } from './settings/SentencesSection';
 import { FontsSection } from './settings/FontsSection';
+import { QuickSection } from './settings/QuickSection';
 import { openGallery, galleryThumb } from './BgGallery';
 import { ModeButton } from './Modes';
 import { fa } from '../core/dates';
@@ -128,6 +129,18 @@ export function Section({ title, hint, children }: { title: string; hint?: React
       </header>
       {children}
     </section>
+  );
+}
+
+/** «بیشتر»: the rarely needed part of a section, one tap away. Remembers being open. */
+export function More({ id, label = 'بیشتر', children }: { id: string; label?: string; children: ReactNode }) {
+  const key = `ora:more-${id}`;
+  const [open] = useState(() => { try { return localStorage.getItem(key) === '1'; } catch { return false; } });
+  return (
+    <details className="set-more" open={open} onToggle={(e) => { try { localStorage.setItem(key, (e.currentTarget as HTMLDetailsElement).open ? '1' : ''); } catch { /* private */ } }}>
+      <summary>{label}</summary>
+      <div className="set-more-body">{children}</div>
+    </details>
   );
 }
 
@@ -253,6 +266,7 @@ function BackgroundSection() {
     setHtmlMsg(`اجرا شد · ${fa(Math.round(code.length / 1024))} کیلوبایت`);
   };
   const is3d = bg.kind === 'scene' || bg.kind === 'shader';
+  const CODE_KINDS: BgKind[] = ['shader', 'html'];
 
   return (
     <Section title="پس‌زمینه">
@@ -262,7 +276,7 @@ function BackgroundSection() {
       </button>
       <BackgroundGallery />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-        {kinds.map(([k, label]) => (
+        {kinds.filter(([k]) => !CODE_KINDS.includes(k) || bg.kind === k).map(([k, label]) => (
           <button key={k} className="btn" aria-pressed={bg.kind === k} style={{ padding: '0 6px', fontSize: 12, background: bg.kind === k ? 'var(--fill-2)' : undefined, borderColor: bg.kind === k ? 'var(--accent)' : undefined }}
             onClick={() => ((k === 'image' || k === 'video') && !bg.assetId ? bgFile.current?.click() : setBg({ kind: k }))}>
             {label}
@@ -299,12 +313,6 @@ function BackgroundSection() {
           )}
           {bg.kind === 'scene' && <Slider label="سرعت" value={bg.speed} min={0} max={100} onChange={(v) => setBg({ speed: v })} />}
           {bg.kind === 'scene' && <Slider label="تراکم" value={bg.density} min={0} max={100} onChange={(v) => setBg({ density: v })} />}
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <span className="muted" style={{ fontSize: 13, flex: 1 }}>سقف فریم در ثانیه</span>
-            {([24, 30, 60] as const).map((f) => (
-              <button key={f} className="btn" style={{ height: 32, width: 48, padding: 0, background: bg.fps === f ? 'var(--fill-2)' : undefined, borderColor: bg.fps === f ? 'var(--accent)' : undefined }} onClick={() => setBg({ fps: f })}>{fa(f)}</button>
-            ))}
-          </div>
         </>
       )}
 
@@ -356,6 +364,20 @@ function BackgroundSection() {
           <input type="color" value={bg.color} onChange={(e) => setBg({ color: e.target.value })} style={{ width: 48, height: 32, border: 0, background: 'none' }} />
         </label>
       )}
+      <More id="bg" label="بیشتر: کد خودت (شیدر یا HTML) و سرعت نمایش">
+        <div style={{ display: 'flex', gap: 6 }}>
+          {kinds.filter(([k]) => CODE_KINDS.includes(k)).map(([k, label]) => (
+            <button key={k} className="btn" aria-pressed={bg.kind === k} style={{ flex: 1, fontSize: 12, borderColor: bg.kind === k ? 'var(--accent)' : undefined }} onClick={() => setBg({ kind: k })}>{label}</button>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <span className="muted" style={{ fontSize: 13, flex: 1 }}>سقف فریم در ثانیه</span>
+          {([24, 30, 60] as const).map((f) => (
+            <button key={f} className="btn" style={{ height: 32, width: 48, padding: 0, background: bg.fps === f ? 'var(--fill-2)' : undefined, borderColor: bg.fps === f ? 'var(--accent)' : undefined }} onClick={() => setBg({ fps: f })}>{fa(f)}</button>
+          ))}
+        </div>
+        <span className="faint" style={{ fontSize: 12, lineHeight: 1.8 }}>کد را از هوش مصنوعی گرفته‌ای؟ پایین «گالری پس‌زمینه» هم می‌شود بچسبانی‌اش.</span>
+      </More>
       <Slider label="تیرگی روی پس‌زمینه" value={bg.dim} min={0} max={80} unit="٪" onChange={(v) => setBg({ dim: v })} />
     </Section>
   );
@@ -575,7 +597,7 @@ function CalendarSection() {
 
 /* ---------- Settings: a large sheet — navigation · settings · live preview ---------- */
 const GROUPS: { name: string; items: { title: string; short?: string; keys: string }[] }[] = [
-  { name: 'شروع', items: [{ title: 'آشنایی با اورآ', short: 'آشنایی', keys: 'آشنایی راهنما آموزش tour help فهمیدم' }, { title: 'تازه‌های اورآ', short: 'تازه‌ها', keys: 'تازه جدید نسخه new what changelog' }] },
+  { name: 'شروع', items: [{ title: 'سریع', short: 'سریع', keys: 'سریع پرکاربرد quick اصلی' }, { title: 'آشنایی با اورآ', short: 'آشنایی', keys: 'آشنایی راهنما آموزش tour help فهمیدم' }, { title: 'تازه‌های اورآ', short: 'تازه‌ها', keys: 'تازه جدید نسخه new what changelog' }] },
   { name: 'ظاهر', items: [
     { title: 'رنگ و پنل‌ها', short: 'رنگ و شیشه', keys: 'رنگ accent تاری blur شیشه پنل' },
     { title: 'پس‌زمینه', keys: 'پس زمینه background شیدر shader html تصویر ویدیو سه بعدی کهکشان گالری' },
@@ -588,11 +610,9 @@ const GROUPS: { name: string; items: { title: string; short?: string; keys: stri
     { title: 'جمله‌ها', keys: 'جمله شعر سلیقه گنجور api بسته حوزه' },
   ] },
   { name: 'ابزارها', items: [
-    { title: 'هوش مصنوعی', keys: 'ai ollama مدل دستیار' },
     { title: 'شهر', keys: 'شهر آب و هوا طلوع غروب' },
     { title: 'یادآوری زمان‌های روز', keys: 'زمان روز طلوع غروب یادآوری اعلان' },
     { title: 'تقویم‌ها', keys: 'تقویم گوگل ics قمری ساعت دوم منطقه زمانی یادآوری رویداد' },
-    { title: 'سرور تقویم شخصی (CalDAV)', short: 'سرور تقویم (CalDAV)', keys: 'caldav radicale سرور' },
     { title: 'موتور جستجو', short: 'جستجو', keys: 'جستجو search گوگل duckduckgo' },
   ] },
   { name: 'داده', items: [
@@ -602,6 +622,10 @@ const GROUPS: { name: string; items: { title: string; short?: string; keys: stri
     { title: 'پروفایل من', short: 'پروفایل', keys: 'پروفایل نام علایق ایمیل' },
     { title: 'حریم خصوصی و داده‌ها', short: 'حریم خصوصی', keys: 'حریم خصوصی سرور قوانین اشتراک داده بازخورد پیام ایمیل حذف نسخه آپدیت' },
     { title: 'پشتیبان‌گیری و پایداری', short: 'پشتیبان', keys: 'پشتیبان backup بازگردانی خروجی' },
+  ] },
+  { name: 'پیشرفته', items: [
+    { title: 'هوش مصنوعی', keys: 'ai ollama مدل دستیار' },
+    { title: 'سرور تقویم شخصی (CalDAV)', short: 'سرور تقویم (CalDAV)', keys: 'caldav radicale سرور' },
   ] },
 ];
 
@@ -649,9 +673,12 @@ export function SettingsPanel() {
   const setPanel = useStore((s) => s.setPanel);
   const phone = usePhone();
   const [q, setQ] = useState('');
-  const [active, setActive] = useState('آشنایی با اورآ');
+  const [active, setActive] = useState('سریع');
   const [peek, setPeek] = useState(false);
   const body = useRef<HTMLDivElement>(null);
+
+  // Every fresh opening starts at «سریع» (a «برو به …» from elsewhere moves on from there).
+  useEffect(() => { if (panel === 'settings') { setActive('سریع'); body.current?.scrollTo({ top: 0 }); } }, [panel]);
 
   // Search: hide sections that don't match.
   useEffect(() => {
@@ -663,6 +690,8 @@ export function SettingsPanel() {
       const it = items.find((x) => x.title === el.dataset.title);
       const hay = `${el.dataset.title} ${it?.keys ?? ''} ${el.textContent ?? ''}`.toLowerCase();
       el.hidden = !!query && !hay.includes(query);
+      // a match may sit inside «بیشتر»: open it while searching
+      el.querySelectorAll<HTMLDetailsElement>('details.set-more').forEach((d) => { if (query) { d.dataset.wasOpen ??= d.open ? '1' : ''; d.open = (d.textContent ?? '').toLowerCase().includes(query) || d.open; } else if (d.dataset.wasOpen !== undefined) { d.open = d.dataset.wasOpen === '1'; delete d.dataset.wasOpen; } });
     });
   }, [q, panel]);
 
@@ -745,9 +774,10 @@ export function SettingsPanel() {
     <aside className="glass settings-sheet" aria-label="شخصی‌سازی">
       <nav className="settings-nav" aria-label="بخش‌های شخصی‌سازی">
         <h2 style={{ margin: '4px 10px 16px', fontSize: 18, fontWeight: 700 }}>شخصی‌سازی</h2>
-        <div className="field" style={{ marginBottom: 12 }}>
-          <IconSearch size={15} className="ico faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجو در تنظیمات…" aria-label="جستجو در تنظیمات" style={{ fontSize: 13 }} />
+        <div className="field set-search" style={{ marginBottom: 12 }}>
+          <IconSearch size={17} className="ico" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دنبال چه تنظیمی هستی؟" aria-label="جستجو در تنظیمات" />
+          {q && <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="پاک کردن جستجو" onClick={() => setQ('')}><IconX size={13} /></button>}
         </div>
         <div className="scroll" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {GROUPS.map((g) => (
@@ -769,6 +799,7 @@ export function SettingsPanel() {
           <button className="icon-btn" aria-label="بستن" onClick={() => setPanel('none')}><IconX size={18} /></button>
         </div>
 
+      <QuickSection />
       <TourSection />
       <NewsSection />
 
@@ -789,6 +820,7 @@ export function SettingsPanel() {
           <Segmented label="جنس پنل‌ها" value={settings.panelStyle ?? 'premium'} options={[['premium', 'شیشه‌ی ویژه'], ['plain', 'ساده']] as const} onChange={(v) => setSettings({ panelStyle: v })} />
         </Row>
         {liquidSupported && <LiquidRows />}
+        <More id="look" label="بیشتر: چشم اورآ، چیدمان، تاری و پررنگی پنل‌ها">
         <Row label="چشم اورآ" hint="گاهی (هر چند ساعت یک بار) یک نکته‌ی کوتاه پیشنهاد می‌دهد. با کلیک روی چشم هم نکته می‌گوید.">
           <Segmented label="چشم اورآ" value={settings.eyeTips === false ? 'off' : 'on'} options={[['on', 'نکته بگوید'], ['off', 'فقط نگاه کند']] as const} onChange={(v) => setSettings({ eyeTips: v === 'on' })} />
         </Row>
@@ -799,6 +831,7 @@ export function SettingsPanel() {
           ? <Slider label="تاری پشت پنل‌ها (گوشی)" value={settings.panelBlurPhone ?? 2} min={0} max={40} unit="px" onChange={(v) => setSettings({ panelBlurPhone: v })} />
           : <Slider label="تاری پشت پنل‌ها" value={settings.panelBlur} min={0} max={40} unit="px" onChange={(v) => setSettings({ panelBlur: v })} />}
         <Slider label="پررنگی پنل‌ها" value={settings.panelOpacity} min={0} max={40} unit="٪" onChange={(v) => setSettings({ panelOpacity: v })} />
+        </More>
       </Section>
 
       <BackgroundSection />
@@ -812,15 +845,11 @@ export function SettingsPanel() {
 
       <SentencesSection />
 
-      <AISection />
-
       <CitySection />
 
       <PrayerSection />
 
       <CalendarSection />
-
-      <CalDavSection />
 
       <SearchSection />
 
@@ -831,6 +860,9 @@ export function SettingsPanel() {
       <PrivacySection />
 
       <BackupSection />
+
+      <AISection />
+      <CalDavSection />
       </div>
 
       <div className="settings-preview">

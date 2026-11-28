@@ -5,7 +5,7 @@ import { useStore, type Background } from '../../core/state';
 import { cleanDomain, fmtMin, hasBlockPermission, nowDate, requestBlockPermission, sunTimes, type Mode, type ModeRule, type RuleKind } from '../../core/modes';
 import { uid } from '../../core/db';
 import { fa } from '../../core/dates';
-import { Section, Slider } from '../Panels';
+import { Section, Slider, More } from '../Panels';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../core/db';
 import { sameLook } from '../../core/backgrounds';
@@ -218,7 +218,7 @@ export function ModesSection() {
           <button className="btn" type="submit" disabled={!name.trim()} style={{ height: 36 }}><IconPlus size={14} />از صفحه‌ی فعلی</button>
         </form>
 
-        <h4 className="subhead">قانون‌های خودکار</h4>
+        <More id="mode-rules" label={`قانون‌های خودکار${rules.length ? ` (${fa(rules.length)})` : ''}: حالت خودش عوض شود`}>
         <span className="faint" style={{ fontSize: 12, lineHeight: 1.8 }}>اولین قانونی که برقرار باشد حالت را عوض می‌کند و وقتی تمام شد به حالت قبلی برمی‌گردد. اگر خودت دستی حالت را عوض کنی، تا آن قانون تمام نشده دوباره عوضش نمی‌کند.</span>
         {rules.map((r, i) => (
           <RuleRow key={r.id} r={r} modes={modes}
@@ -228,6 +228,7 @@ export function ModesSection() {
         <button className="btn" onClick={() => setRules([...rules, { id: `r-${uid().slice(0, 8)}`, enabled: true, kind: 'time', mode: 'work', from: '08:00', to: '12:00', days: [6, 0, 1, 2, 3] }])}>
           <IconPlus size={14} />قانون تازه
         </button>
+        </More>
 
         <NightBox />
       </Section>
