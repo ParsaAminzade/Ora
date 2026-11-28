@@ -143,19 +143,22 @@ defineWidget<Record<string, never>>({
     const longest = Math.max(...lines.map((l) => l.length));
     const widthCap = verse ? 170 / longest : 99;
     const pinned = !!cur.pick.pinnedUntil && cur.pick.pinnedUntil > Date.now();
+    // after a couple of tabs, say once why the line hasn't changed
+    const waiting = (look.waitReaction ?? true) && !cur.pick.reacted && !liked && (cur.pick.views ?? 1) >= 3;
 
     return (
       <figure ref={figRef} className={`sentence frame-${look.frame}`} aria-label="جمله روی پس‌زمینه">
         {look.frame === 'halo' && <div className="sentence-halo" aria-hidden="true" />}
         <div className="sentence-plate">
         <span className="sentence-mark" aria-hidden="true" />
-        <blockquote ref={quoteRef} data-fs={`clamp(16px, min(${base}cqw, ${widthCap}cqw, ${(30 * scale) / Math.max(lines.length, verse ? 2 : 1.7)}cqh), 64px)` } className={verse ? 'verse' : undefined} style={{ fontWeight: look.weight, fontSize: `clamp(16px, min(${base}cqw, ${widthCap}cqw, ${(30 * scale) / Math.max(lines.length, verse ? 2 : 1.7)}cqh), 64px)` }}>
+        <blockquote ref={quoteRef} dir={s.lang === 'en' ? 'ltr' : undefined} lang={s.lang === 'en' ? 'en' : undefined} data-fs={`clamp(16px, min(${base}cqw, ${widthCap}cqw, ${(30 * scale) / Math.max(lines.length, verse ? 2 : 1.7)}cqh), 64px)` } className={verse ? 'verse' : undefined} style={{ fontWeight: look.weight, fontSize: `clamp(16px, min(${base}cqw, ${widthCap}cqw, ${(30 * scale) / Math.max(lines.length, verse ? 2 : 1.7)}cqh), 64px)` }}>
           {lines.map((l, i) => <div key={i}>{l}</div>)}
         </blockquote>
         <figcaption>
           <span className="cap-src">{[s.source !== 'nova' && s.by && s.by !== sourceLabel(s) ? s.by : null, sourceLabel(s), s.source === 'nova' && s.theme ? THEMES[s.theme] : null].filter(Boolean).join(' · ')}
             {s.link && <> · <a href={s.link} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>گنجور</a></>}
             {pinned && ' · سنجاق تا فردا'}
+            {!editing && waiting && <span className="wait-hint"> · تا واکنش ندهی می‌ماند</span>}
             {!editing && !look.tasteTestDone && <span className="taste-hint" aria-hidden="true"> · سلیقه‌ات را یادم بده</span>}
           </span>
           {!editing && (

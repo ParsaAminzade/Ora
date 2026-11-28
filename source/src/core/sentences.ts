@@ -62,7 +62,7 @@ const GOLD: Omit<Sentence, 'addedAt' | 'source'>[] = [
   { id: 'gold-3', text: 'آدم‌ها از تاریکی نمی‌ترسند؛ از چیزهایی می‌ترسند که ذهنشان در تاریکی می‌سازد.', theme: 'mind', form: 'contrast', tone: 'sharp' },
 ];
 
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
 
 export async function seedSentences(): Promise<void> {
   const have = await kvGet<number>('nova:sentences-seed');
@@ -113,14 +113,18 @@ export async function focusArea(): Promise<string | undefined> {
   return [...score.entries()].sort((a, b) => b[1] - a[1])[0][0];
 }
 
-export interface Pick { id: string; at: number; mode: string; pinnedUntil?: number; reason: string; views?: number; explore?: boolean; prevShown?: number; replay?: boolean }
+export interface Pick { id: string; at: number; mode: string; pinnedUntil?: number; reason: string; views?: number; explore?: boolean; prevShown?: number; replay?: boolean;
+  /** You did something with this line (♥, less, pin, next, unclear): from now on it may change. */
+  reacted?: boolean }
 
 const MONTH = 30 * 86_400_000;
 const PICK_KEY = 'nova:sentence';
 const periodMs = { tab: 0, hour: 3_600_000, day: 86_400_000 } as const;
 
 /** Hard filters: source switched off, wrong time of day or mode, disliked, not for a sad day. */
-function eligible(s: Sentence, weights: Record<SourceGroup, number>, mode: string, when: SentenceWhen, now: number): boolean {
+function eligible(s: Sentence, weights: Record<SourceGroup, number>, mode: string, when: SentenceWhen, now: number, lang: 'fa' | 'mix' | 'en' = 'mix'): boolean {
+  if (lang === 'fa' && s.lang === 'en') return false;
+  if (lang === 'en' && s.lang !== 'en' && s.source !== 'classic') return false;
   if ((weights[groupOf(s.source)] ?? 0) <= 0) return false;
   if (s.when?.length && !s.when.includes(when)) return false;
   if (s.modes?.length && !s.modes.includes(mode)) return false;
@@ -140,14 +144,15 @@ export async function choose(exclude?: string, how: 'rotate' | 'skip' = 'rotate'
 
   // A line that stayed through several tabs without being skipped was probably liked a little.
   const prev = await kvGet<Pick>(PICK_KEY);
-  if (how === 'rotate' && prev && (prev.views ?? 0) >= 3) {
+  // (not when lines wait for a reaction: then staying says nothing)
+  if (how === 'rotate' && prev && (prev.views ?? 0) >= 3 && !(cfg.waitReaction ?? true)) {
     const ps = await db.sentences.get(prev.id);
     if (ps) await record(ps, 'dwell', prev.mode, cfg.halfLife);
   }
 
   const when = whenNow(now);
   const area = await focusArea();
-  const all = (await db.sentences.toArray()).filter((s) => s.id !== exclude && eligible(s, cfg.weights, mode.id, when, t));
+  const all = (await db.sentences.toArray()).filter((s) => s.id !== exclude && eligible(s, cfg.weights, mode.id, when, t, cfg.lang ?? 'mix'));
   if (!all.length) return null;
   const model = await loadTaste();
   const want = MODE_TAGS[mode.id] ?? [];
@@ -174,6 +179,7 @@ export async function choose(exclude?: string, how: 'rotate' | 'skip' = 'rotate'
       if (s.when?.includes(when)) x += 0.3;
       if (s.theme && liked.has(s.theme)) x += 0.5; // «پروفایل من»: interests
       if (poetry && s.source === 'classic') x += 0.5;
+      if (s.lang === 'en' && (cfg.lang ?? 'mix') === 'mix') x -= 1.6; // now and then, not every other line
       return x;
     });
     hit = ranked[0];
@@ -200,7 +206,9 @@ export async function current(): Promise<{ sentence: Sentence; pick: Pick } | nu
     const s = await db.sentences.get(pick.id);
     const pinned = pick.pinnedUntil && pick.pinnedUntil > Date.now();
     const fresh = Date.now() - pick.at < periodMs[st.sentences.rotate] && pick.mode === st.mode.active;
-    if (s && (pinned || fresh)) {
+    // «تا واکنش نشان ندهم عوض نشود»: a line you haven't answered yet stays, whatever the clock says
+    const waiting = (st.sentences.waitReaction ?? true) && !pick.reacted;
+    if (s && !s.dislikedAt && !s.unclearAt && (pinned || fresh || waiting)) {
       const next = { ...pick, views: (pick.views ?? 1) + 1 };
       await kvSet(PICK_KEY, next);
       return { sentence: s, pick: next };
@@ -212,6 +220,7 @@ export async function current(): Promise<{ sentence: Sentence; pick: Pick } | nu
 /** Feedback from the buttons under the line. */
 export async function feedback(s: Sentence, signal: Signal): Promise<void> {
   const st = useStore.getState().settings;
+  await markReacted(s.id);
   await record(s, signal, st.mode.active, st.sentences.halfLife);
   dispatchEvent(new Event('ora:taste-used')); // the tour: «اورآ سلیقه‌ات را یاد می‌گیرد» is understood once you use it
   if (signal === 'like') await db.sentences.update(s.id, { likes: (s.likes ?? 0) + 1 });
@@ -229,6 +238,7 @@ export const UNCLEAR_WHY: Record<UnclearWhy, string> = {
 /** «منظورش را نفهمیدم»: the line is set aside and kept on a list for rewriting. No taste
  *  signal: an unclear line says nothing about the style you like. */
 export async function markUnclear(s: Sentence, why?: UnclearWhy): Promise<void> {
+  await markReacted(s.id);
   await db.sentences.update(s.id, { unclearAt: Date.now(), ...(why ? { unclearWhy: why } : {}) });
   await noteLine(s, why ? `unclear:${why}` : 'unclear').catch(() => {});
 }
@@ -271,7 +281,7 @@ export async function pinUntilTomorrow(): Promise<void> {
   if (!pick) return;
   const t = new Date();
   t.setHours(24, 0, 0, 0);
-  await kvSet(PICK_KEY, { ...pick, pinnedUntil: t.getTime() });
+  await kvSet(PICK_KEY, { ...pick, pinnedUntil: t.getTime(), reacted: true });
   const s = await db.sentences.get(pick.id);
   if (s) await noteLine(s, 'save').catch(() => {});
 }
@@ -279,6 +289,12 @@ export async function pinUntilTomorrow(): Promise<void> {
 export async function unpin(): Promise<void> {
   const pick = await kvGet<Pick>(PICK_KEY);
   if (pick) await kvSet(PICK_KEY, { ...pick, pinnedUntil: undefined });
+}
+
+/** This line got an answer from you: it may now move on. */
+export async function markReacted(id: string): Promise<void> {
+  const pick = await kvGet<Pick>(PICK_KEY);
+  if (pick && pick.id === id && !pick.reacted) await kvSet(PICK_KEY, { ...pick, reacted: true });
 }
 
 /** Show a specific line now (used by the taste test and the library). */

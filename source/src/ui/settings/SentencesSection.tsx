@@ -49,11 +49,20 @@ export function SentencesSection() {
             onChange={(v) => set({ weights: { ...useStore.getState().settings.sentences.weights, [g]: v } })} />
         ))}
         </div>
+        <Row label="تا واکنش نشان ندهم عوض نشود" hint="جمله همان‌جا می‌ماند تا یکی از دکمه‌های زیرش را بزنی (♥، کمتر، سنجاق، دیگری یا «نفهمیدم»)؛ بعد طبق «عوض شدن» جایش را به بعدی می‌دهد.">
+          <Segmented label="تا واکنش نشان ندهم عوض نشود" value={(cfg.waitReaction ?? true) ? 'on' : 'off'} options={[['on', 'روشن'], ['off', 'خاموش']] as const} onChange={(v) => set({ waitReaction: v === 'on' })} />
+        </Row>
         <div style={{ display: 'flex', gap: 6 }}>
           <label className="muted" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
             عوض شدن
             <select value={cfg.rotate} onChange={(e) => set({ rotate: e.target.value as typeof cfg.rotate })} aria-label="هر چند وقت عوض شود" style={select}>
               <option value="tab">هر تب</option><option value="hour">هر ساعت</option><option value="day">هر روز</option>
+            </select>
+          </label>
+          <label className="muted" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+            زبان
+            <select value={cfg.lang ?? 'mix'} onChange={(e) => set({ lang: e.target.value as 'fa' | 'mix' | 'en' })} aria-label="زبان جمله‌ها" style={select}>
+              <option value="fa">فقط فارسی</option><option value="mix">فارسی، گاهی انگلیسی</option><option value="en">انگلیسی</option>
             </select>
           </label>
           <label className="muted" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>

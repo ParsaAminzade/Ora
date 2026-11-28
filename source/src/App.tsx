@@ -1,3 +1,4 @@
+import { startSync } from './core/account';
 import { useEffect } from 'react';
 import { effectiveLook, useStore } from './core/state';
 import { AutoModeToast, NightLayer, useModeEngine, useModeHotkeys } from './ui/Modes';
@@ -82,6 +83,11 @@ function useThemeVars() {
   }, [sentencePick]);
 }
 
+function useAccountSync() {
+  const loaded = useStore((s) => s.loaded);
+  useEffect(() => { if (loaded) void startSync().catch((e) => console.warn('[Ora] sync', e)); }, [loaded]);
+}
+
 function usePrayerReminders() {
   const loaded = useStore((s) => s.loaded);
   const place = useStore((s) => s.settings.place);
@@ -108,6 +114,7 @@ function usePrayerReminders() {
 export default function App() {
   const loaded = useStore((s) => s.loaded);
   usePrayerReminders();
+  useAccountSync();
   const editing = useStore((s) => s.editing);
   const setEditing = useStore((s) => s.setEditing);
   const setPanel = useStore((s) => s.setPanel);

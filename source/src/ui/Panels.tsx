@@ -5,6 +5,7 @@ import { PrayerSection } from './settings/PrayerSection';
 import { PlannerSection } from './settings/PlannerSection';
 import { CoachSection } from './settings/CoachSection';
 import { PrivacySection, ProfileSection } from './settings/PrivacySection';
+import { AccountSection } from './settings/AccountSection';
 import { TourSection } from './Tour';
 import { APP_VERSION, IS_EXTENSION, IS_WEB_BUILD, usePhone } from '../core/platform';
 import { NotifySection } from './NotifyAsk';
@@ -587,6 +588,7 @@ const GROUPS: { name: string; items: { title: string; short?: string; keys: stri
     { title: 'موتور جستجو', short: 'جستجو', keys: 'جستجو search گوگل duckduckgo' },
   ] },
   { name: 'داده', items: [
+    { title: 'حساب و همگام‌سازی', short: 'حساب', keys: 'حساب اکانت ورود ثبت نام همگام سینک دستگاه رمز گوشی' },
     { title: 'اورآ درباره‌ی تو چه می‌داند', short: 'اورآ چه می‌داند', keys: 'یادگیری ریتم اعتماد پله داده حریم' },
     ...(IS_WEB_BUILD ? [{ title: 'یادآوری کارها', short: 'یادآوری', keys: 'نوتیف اعلان یادآوری notification push' }] : []),
     { title: 'پروفایل من', short: 'پروفایل', keys: 'پروفایل نام علایق ایمیل' },
@@ -813,6 +815,7 @@ export function SettingsPanel() {
 
       <SearchSection />
 
+      <AccountSection />
       <KnowsSection />
       <NotifySection />
       <ProfileSection />

@@ -2074,3 +2074,18 @@ body { text-shadow: 0 1px 2px rgba(0,0,0,.45), 0 0 10px rgba(0,0,0,.28); }
   box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 10px 28px -12px rgba(0,0,0,.4);
 }
 :root[data-liquid-gl] [data-lg-on]::before { opacity: calc(var(--lg-shine, .6) * .5); }
+/* an English line: Latin letters, left to right, a little tighter */
+.sentence blockquote[lang='en'] { font-family: 'Vazirmatn', 'Segoe UI', system-ui, sans-serif; letter-spacing: -.005em; line-height: 1.35; }
+.wait-hint { opacity: .75; pointer-events: none; }
+/* «حساب و همگام‌سازی» */
+.acc-form { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+.acc-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); }
+.acc-form small { color: var(--danger, #e27a6b); font-size: 12px; }
+.acc-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(0,0,0,.25); align-self: flex-start; }
+.acc-tabs button { border: 0; background: none; padding: 6px 14px; border-radius: 9px; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.acc-tabs button[aria-selected='true'] { background: rgba(255,255,255,.1); color: var(--text); }
+.acc-form .acc-agree { flex-direction: row; align-items: flex-start; gap: 8px; line-height: 1.8; font-size: 12.5px; }
+.acc-form .acc-agree input { margin-top: 5px; }
+.acc-msg { margin: 0; font-size: 13px; color: var(--danger, #e27a6b); }
+.acc-danger { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--danger, #e27a6b) 40%, transparent); max-width: 420px; }
+.acc-danger p { margin: 0; font-size: 12.5px; line-height: 1.8; }

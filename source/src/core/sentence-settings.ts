@@ -4,6 +4,10 @@ export type SourceGroup = 'nova' | 'classic' | 'mine' | 'insight' | 'packs' | 'a
 export interface SentenceSettings {
   weights: Record<SourceGroup, number>;
   rotate: 'tab' | 'hour' | 'day';
+  /** The line stays until you react to it (♥, «کمتر», سنجاق, «دیگری», «نفهمیدم»); then it changes as `rotate` says. */
+  waitReaction: boolean;
+  /** fa: Persian only · mix: now and then an English line · en: English lines only (plus poetry if on). */
+  lang: 'fa' | 'mix' | 'en';
   font: 'diba' | 'naskh' | 'vazir' | 'custom';
   apiUrl: string;
   apiName: string;
@@ -29,6 +33,8 @@ export interface SentenceSettings {
 export const DEFAULT_SENTENCES: SentenceSettings = {
   weights: { nova: 7, classic: 5, mine: 8, insight: 7, packs: 5, api: 4, ai: 0 },
   rotate: 'hour',
+  waitReaction: true,
+  lang: 'mix',
   font: 'diba',
   apiUrl: '',
   apiName: 'API',

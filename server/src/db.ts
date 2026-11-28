@@ -27,6 +27,9 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS push_due ON push_jobs(sent, at)`,
 ];
 
+import { ACCOUNT_SCHEMA } from './account';
+SCHEMA.push(...ACCOUNT_SCHEMA);
+
 let ready: Promise<void> | null = null;
 export function ensureSchema(db: D1Database): Promise<void> {
   ready ??= db.batch(SCHEMA.map((s) => db.prepare(s))).then(() => undefined).catch((e) => { ready = null; throw e; });

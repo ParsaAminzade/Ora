@@ -1,0 +1,107 @@
+{"text":"You picked up your phone to check the time. Ten minutes later, you still don't know what time it is.","theme":"screen","form":"observation","tone":"sharp"}
+{"text":"The feed never ends. That is why you have to.","theme":"screen","form":"paradox","tone":"sharp"}
+{"text":"A notification is someone else deciding what you think about next.","theme":"screen","form":"reframe","tone":"sharp"}
+{"text":"Open tabs are like clothes on a chair: every one is a 'later' that never came.","theme":"screen","form":"metaphor","tone":"bittersweet"}
+{"text":"You took forty photos of the sunset and missed the sunset.","theme":"screen","form":"observation","tone":"bittersweet"}
+{"text":"Boredom is your mind asking for something to build. Scrolling hangs up the call.","theme":"screen","form":"metaphor","tone":"neutral"}
+{"text":"'Just one more video' is the lie you tell yourself every night, in your own voice.","theme":"screen","form":"observation","tone":"sharp"}
+{"text":"Put the phone face down. The table suddenly gets bigger.","theme":"screen","form":"advice","tone":"calm"}
+{"text":"When did you last wait for something with nothing in your hands?","theme":"screen","form":"question","tone":"calm"}
+{"text":"Other people's lives online are shop windows. Nobody shows you the storeroom.","theme":"screen","form":"metaphor","tone":"calm"}
+{"text":"You started searching to understand one thing. Forty minutes later you are reading about sharks.","theme":"screen","form":"observation","tone":"sharp"}
+{"text":"The faster you scroll, the less of it you remember.","theme":"screen","form":"observation","tone":"neutral"}
+{"text":"Your body gets tired before your mind admits it.","theme":"body","form":"observation","tone":"neutral"}
+{"text":"Coffee doesn't give you energy. It borrows it from tomorrow.","theme":"body","form":"contrast","tone":"sharp"}
+{"text":"Some nights, the most productive thing you can do is go to bed.","theme":"body","form":"reframe","tone":"calm"}
+{"text":"A ten-minute walk settles arguments that an hour of thinking couldn't.","theme":"body","form":"observation","tone":"energizing"}
+{"text":"Your shoulders have been up near your ears all morning. Let them drop.","theme":"body","form":"advice","tone":"calm"}
+{"text":"Rest is not a reward for work. It is part of the work.","theme":"body","form":"contrast","tone":"calm"}
+{"text":"Everyone seems a little meaner when you are hungry.","theme":"body","form":"observation","tone":"sharp"}
+{"text":"You stayed up until three to have more time. You spent half of the next day in a fog.","theme":"body","form":"paradox","tone":"sharp"}
+{"text":"When did you last run for no reason at all?","theme":"body","form":"question","tone":"bittersweet"}
+{"text":"Tired and lazy feel the same from inside. One needs rest; the other needs a start.","theme":"body","form":"contrast","tone":"calm"}
+{"text":"The fear is usually bigger than the task. Start, and it shrinks.","theme":"courage","form":"contrast","tone":"energizing"}
+{"text":"Your hand shook when you raised it. What matters is that it went up.","theme":"courage","form":"reframe","tone":"energizing"}
+{"text":"The question you didn't ask in class, at least five other people wanted to ask too.","theme":"courage","form":"observation","tone":"sharp"}
+{"text":"Write down the worst that could happen. On paper, it is usually smaller.","theme":"courage","form":"advice","tone":"calm"}
+{"text":"The first message is the hardest. The second one is just a message.","theme":"courage","form":"observation","tone":"energizing"}
+{"text":"If you weren't afraid, what would you start today?","theme":"courage","form":"question","tone":"energizing"}
+{"text":"'I was wrong' is three words. Some people never say them in a lifetime.","theme":"courage","form":"observation","tone":"bittersweet"}
+{"text":"Failing in front of people hurts for a week. Never trying hurts for years.","theme":"courage","form":"contrast","tone":"bittersweet"}
+{"text":"'I don't know how' is where learning starts, not where it ends.","theme":"courage","form":"reframe","tone":"energizing"}
+{"text":"Your father doesn't say 'I love you'. He warms up your car on cold mornings.","theme":"home","form":"contrast","tone":"bittersweet"}
+{"text":"Home is where you don't have to explain why you're quiet.","theme":"home","form":"observation","tone":"calm"}
+{"text":"You teach your parents how to use their phones. They taught you how to walk.","theme":"home","form":"contrast","tone":"calm"}
+{"text":"In family photos, the one who took the picture is never there.","theme":"home","form":"observation","tone":"bittersweet"}
+{"text":"Growing up is the day you realise your parents were learning too.","theme":"home","form":"reframe","tone":"bittersweet"}
+{"text":"An old friend is someone you text after two years who replies mid-sentence.","theme":"home","form":"observation","tone":"calm"}
+{"text":"Your little brother copies you, especially when you think nobody is watching.","theme":"home","form":"observation","tone":"neutral"}
+{"text":"The first version of anything is ugly. The second one exists because of it.","theme":"craft","form":"observation","tone":"energizing"}
+{"text":"Ideas don't die in your notes app. They just wait there until you forget them.","theme":"craft","form":"observation","tone":"sharp"}
+{"text":"Waiting for inspiration is like waiting for a bus at a stop with no route.","theme":"craft","form":"metaphor","tone":"sharp"}
+{"text":"Write one line today, and tomorrow you start from a line instead of a blank page.","theme":"craft","form":"observation","tone":"energizing"}
+{"text":"A hundred hours of practice, and people only see the one minute on stage.","theme":"craft","form":"contrast","tone":"bittersweet"}
+{"text":"What do you love enough to be bad at it for a while?","theme":"craft","form":"question","tone":"calm"}
+{"text":"You hate your own work because your eye got ahead of your hand. Your hand is catching up.","theme":"craft","form":"reframe","tone":"calm"}
+{"text":"Leave the finished work for a day. Tomorrow, its mistakes will introduce themselves.","theme":"craft","form":"advice","tone":"neutral"}
+{"text":"'Enough' is a number that moves a little further every time you get close.","theme":"enough","form":"paradox","tone":"bittersweet"}
+{"text":"The new phone made you happy for three days. The payments last twelve months.","theme":"enough","form":"contrast","tone":"sharp"}
+{"text":"Before you buy it, ask: would I still want this if nobody could see it?","theme":"enough","form":"question","tone":"neutral"}
+{"text":"A sale makes you spend money so you can feel you saved some.","theme":"enough","form":"paradox","tone":"sharp"}
+{"text":"Fill the cart at night and look at it in the morning. Half of it empties itself.","theme":"enough","form":"advice","tone":"sharp"}
+{"text":"Tea tastes just as warm in an ordinary cup.","theme":"enough","form":"observation","tone":"calm"}
+{"text":"A small saving is the freedom to say no to work you hate.","theme":"enough","form":"reframe","tone":"energizing"}
+{"text":"Your heart can't tell a barking dog from an unopened email. It races for both.","theme":"mind","form":"observation","tone":"sharp"}
+{"text":"You replay the worst case a hundred times the night before and call it preparing.","theme":"mind","form":"paradox","tone":"sharp"}
+{"text":"People aren't afraid of the dark. They're afraid of what their minds build in it.","theme":"mind","form":"contrast","tone":"sharp"}
+{"text":"You like the house, so now your mind finds reasons: 'and the light is good too.'","theme":"mind","form":"observation","tone":"sharp"}
+{"text":"Most of what you worry about tonight will be a story you forget next month.","theme":"mind","form":"observation","tone":"calm"}
+{"text":"A bad mood can make a good day look like a list of problems.","theme":"mind","form":"observation","tone":"neutral"}
+{"text":"Explain it to a child, and you'll find the part you never really understood.","theme":"learning","form":"observation","tone":"sharp"}
+{"text":"Everybody knows something you don't, even the taxi driver you argued with.","theme":"learning","form":"observation","tone":"calm"}
+{"text":"Understanding something deeply is like eyes getting used to the dark: nothing, then shapes.","theme":"learning","form":"metaphor","tone":"calm"}
+{"text":"The question that feels too basic to ask is usually the one everybody needs.","theme":"learning","form":"observation","tone":"energizing"}
+{"text":"You don't forget what you learned. You forget what you only read.","theme":"learning","form":"contrast","tone":"neutral"}
+{"text":"What did you learn this week that surprised you?","theme":"learning","form":"question","tone":"energizing"}
+{"text":"If applause measured success, clowns would be the most successful people alive.","theme":"measure","form":"paradox","tone":"sharp"}
+{"text":"You'll forget the perfect grade. You won't forget the teacher who remembered your name.","theme":"measure","form":"contrast","tone":"bittersweet"}
+{"text":"In a race you didn't choose, even winning isn't yours.","theme":"measure","form":"paradox","tone":"sharp"}
+{"text":"Busy is not the same as important. A treadmill is busy too.","theme":"measure","form":"metaphor","tone":"sharp"}
+{"text":"Compare yourself with who you were last year. That's the only fair race.","theme":"measure","form":"advice","tone":"calm"}
+{"text":"A 'no' today answers this request, not every request you will ever make.","theme":"grit","form":"contrast","tone":"calm"}
+{"text":"The day you want to quit is often the day before it starts to work.","theme":"grit","form":"observation","tone":"energizing"}
+{"text":"Nobody remembers how many times you fell off the bike. They remember you can ride.","theme":"grit","form":"observation","tone":"calm"}
+{"text":"Ten minutes a day looks like nothing for a month, and like a skill after a year.","theme":"grit","form":"contrast","tone":"energizing"}
+{"text":"A bad day doesn't erase a good week. It just sits next to it.","theme":"grit","form":"reframe","tone":"calm"}
+{"text":"The perfect plan for starting is usually a perfect excuse for not starting.","theme":"action","form":"paradox","tone":"sharp"}
+{"text":"Finish one small thing right now. The rest of the day gets lighter.","theme":"action","form":"advice","tone":"energizing"}
+{"text":"Two minutes of doing beats an hour of deciding.","theme":"action","form":"contrast","tone":"energizing"}
+{"text":"Motivation usually shows up after you start, not before.","theme":"action","form":"reframe","tone":"energizing"}
+{"text":"What is the smallest version of this you could do today?","theme":"action","form":"question","tone":"energizing"}
+{"text":"When you feel bad, say to yourself what you'd say to a friend.","theme":"self","form":"advice","tone":"calm"}
+{"text":"Don't know what you want? Start with what you no longer want.","theme":"self","form":"reframe","tone":"neutral"}
+{"text":"You apologise before you speak in meetings. Who taught you that your words need a permit?","theme":"self","form":"question","tone":"sharp"}
+{"text":"The person you are when nobody is watching is the one you actually live with.","theme":"self","form":"observation","tone":"neutral"}
+{"text":"Being honest with yourself is cheaper than being honest with everyone else, and somehow harder.","theme":"self","form":"paradox","tone":"bittersweet"}
+{"text":"Listening means waiting for them to finish, not preparing your answer.","theme":"people","form":"contrast","tone":"calm"}
+{"text":"Send the midnight message in the morning. Its sentences get better.","theme":"people","form":"advice","tone":"sharp"}
+{"text":"You waited until the weekend to say you missed them. On the weekend, it was harder.","theme":"people","form":"observation","tone":"bittersweet"}
+{"text":"The friend who tells you everyone's secrets is also keeping a file on you.","theme":"people","form":"observation","tone":"sharp"}
+{"text":"A small 'thanks for lunch' may be the smallest sentence of your day and the biggest of theirs.","theme":"people","form":"contrast","tone":"calm"}
+{"text":"You forgot that you held the door for them. They told the story at dinner.","theme":"people","form":"observation","tone":"calm"}
+{"text":"One notification took thirty seconds. Finding your train of thought again took half an hour.","theme":"focus","form":"contrast","tone":"sharp"}
+{"text":"A craving is a wave. Stay on it for a few minutes and it reaches the shore.","theme":"focus","form":"metaphor","tone":"calm"}
+{"text":"On a messy desk, every paper is a task calling you from the corner of your eye.","theme":"focus","form":"metaphor","tone":"neutral"}
+{"text":"Doing one thing at a time feels slow and finishes first.","theme":"focus","form":"paradox","tone":"energizing"}
+{"text":"What would you do with the next hour if your phone were in another room?","theme":"focus","form":"question","tone":"calm"}
+{"text":"The ordinary Tuesday you're having is one you may miss someday.","theme":"time","form":"observation","tone":"bittersweet"}
+{"text":"We wait all week for Friday, which means five days of every week are just endured.","theme":"time","form":"paradox","tone":"bittersweet"}
+{"text":"What embarrasses you today will be one of your funny stories in five years.","theme":"time","form":"observation","tone":"calm"}
+{"text":"You notice getting older not in the mirror but in your father's hands.","theme":"time","form":"observation","tone":"bittersweet"}
+{"text":"Students count the days until the term ends, and years later they miss the term itself.","theme":"time","form":"observation","tone":"bittersweet"}
+{"text":"'Someday' is not on any calendar.","theme":"time","form":"observation","tone":"sharp"}
+{"text":"Even the worst night ends at six in the morning. You don't have to solve it tonight.","theme":"meaning","form":"observation","tone":"calm"}
+{"text":"You rarely find meaning by looking for it. It finds you while you're helping someone.","theme":"meaning","form":"contrast","tone":"calm"}
+{"text":"Hope isn't believing it will be fine. It's doing the next small thing anyway.","theme":"meaning","form":"contrast","tone":"energizing"}
+{"text":"Who would be a little worse off if you gave up today?","theme":"meaning","form":"question","tone":"calm"}
+{"text":"Small things done every day quietly become who you are.","theme":"meaning","form":"observation","tone":"calm"}

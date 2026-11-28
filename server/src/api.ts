@@ -7,6 +7,7 @@
 // POST /api/sync      what the user agreed to share: sentence feedback, search categories, profile
 // POST /api/feedback  a message the user typed and sent on purpose
 // POST /api/delete    erase everything stored for an install id
+// POST/GET/PUT /api/account/*  an optional account: one sealed (end-to-end encrypted) box per person (account.ts)
 // GET  /api/icon      a site's icon for the shortcuts (fetched for the user; the site name is not stored or logged)
 //
 // The IP address is never stored. Cloudflare tells us the country of each request; only that is kept.
@@ -15,6 +16,7 @@ import { json, now, today, type Env } from './util';
 import LEGAL from './legal.json';
 import { pushKey, pushRemove, pushSchedule, pushSnooze } from './push';
 import { newestRelease } from './release';
+import { account } from './account';
 
 const ID_RE = /^[a-z0-9]{20,40}$/;
 const LINE_RE = /^[A-Za-z0-9:_-]{1,80}$/;
@@ -33,8 +35,8 @@ const SYNC_GAP_DEFAULT = 30; // seconds between two syncs of one install (SYNC_G
 
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*', // the extension calls from chrome-extension://…; no cookies are used here
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   'Access-Control-Max-Age': '86400',
 };
 const out = (body: unknown, status = 200, extra: Record<string, string> = {}) => json(body, status, { ...CORS, ...extra });
@@ -44,11 +46,11 @@ const country = (req: Request) => {
   return typeof c === 'string' && /^[A-Z]{2}$/.test(c) && c !== 'T1' && c !== 'XX' ? c : null;
 };
 
-async function body(req: Request): Promise<Record<string, unknown> | null> {
+async function body(req: Request, max = MAX_BYTES): Promise<Record<string, unknown> | null> {
   const len = Number(req.headers.get('Content-Length') || 0);
-  if (len > MAX_BYTES) return null;
+  if (len > max) return null;
   const text = await req.text();
-  if (text.length > MAX_BYTES) return null;
+  if (text.length > max) return null;
   try { const d = JSON.parse(text); return d && typeof d === 'object' && !Array.isArray(d) ? d : null; } catch { return null; }
 }
 
@@ -60,6 +62,12 @@ export async function handleApi(req: Request, env: Env, url: URL): Promise<Respo
     if (p === '/api/icon' && req.method === 'GET') return await icon(req, url);
     if (p === '/api/legal' && req.method === 'GET') return out(LEGAL);
     if (p === '/api/latest' && req.method === 'GET') return out((await newestRelease(env)) ?? {}, 200, { 'Cache-Control': 'public, max-age=300' });
+    if (p.startsWith('/api/account/')) {
+      const data = req.method === 'GET' ? {} : await body(req, 3 * 1024 * 1024 + 4096);
+      if (!data) return out({ ok: false, error: 'size' }, 413);
+      const r = await account(req, env.DB, p.slice('/api/account/'.length), data);
+      return out(r.body, r.status, { 'Cache-Control': 'no-store' });
+    }
     if (p === '/api/sync' && req.method === 'POST') return await sync(req, env);
     if (p === '/api/feedback' && req.method === 'POST') return await feedback(req, env);
     if (p === '/api/delete' && req.method === 'POST') return await del(req, env);

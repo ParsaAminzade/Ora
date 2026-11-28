@@ -72,6 +72,8 @@ export interface Sentence {
   theme?: string;
   form?: string;
   tone?: string;
+  /** 'en' for an English line; anything else is Persian. */
+  lang?: 'en';
   /** Not shown in the «دل‌گرفته» mode. */
   sadUnsafe?: boolean;
   /** «کمتر از این نوع» on this very line: hidden for a long while. */
