@@ -1,9 +1,10 @@
+import type React from 'react';
 import { ask } from '../Dialog';
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useStore } from '../../core/state';
 import { db, uid, type Asset } from '../../core/db';
-import { fontName, loadFont } from '../../core/fonts';
+import { BUILTIN_FONTS, fontName, loadFont } from '../../core/fonts';
 import { fa } from '../../core/dates';
 import { Section } from '../Panels';
 import { IconUpload, IconX } from '../icons';
@@ -14,8 +15,23 @@ export const useFontAssets = (): Asset[] => useLiveQuery(() => db.assets.where('
 function Sample({ id, text }: { id: string; text: string }) {
   const [family, setFamily] = useState<string | null>(null);
   useEffect(() => { void loadFont(id).then(setFamily); }, [id]);
-  return <span style={{ fontFamily: family ? `'${family}'` : undefined, fontSize: 18, lineHeight: 1.6 }}>{family === null ? '…' : text}</span>;
+  return <span style={{ fontFamily: family ? `'${family}', 'Vazirmatn'` : undefined, fontSize: 18, lineHeight: 1.6 }}>{family === null ? '…' : text}</span>;
 }
+
+/** One <select> for every place that picks a font: Ora's own fonts first, then the ones you uploaded. */
+export function FontSelect({ value, onChange, first, label, style, extra }: { value: string; onChange: (v: string) => void; first: string; label: string; style?: React.CSSProperties; extra?: React.ReactNode }) {
+  const fonts = useFontAssets();
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} style={style}>
+      <option value="">{first}</option>
+      {extra}
+      <optgroup label="همراه اورآ">{BUILTIN_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</optgroup>
+      {fonts.length > 0 && <optgroup label="فونت‌های من">{fonts.map((f) => <option key={f.id} value={f.id}>{fontName(f.name)}</option>)}</optgroup>}
+    </select>
+  );
+}
+
+const SAMPLE = 'امروز یک قدم کوچک · اورآ ۱۲۳';
 
 export function FontsSection() {
   const font = useStore((s) => s.settings.font);
@@ -50,18 +66,28 @@ export function FontsSection() {
 
   return (
     <Section title="فونت‌ها">
-      <span className="faint" style={{ fontSize: 12, lineHeight: 1.8 }}>هر چند فونت که بخواهی بارگذاری کن. یکی پیش‌فرض صفحه است و هر حالت می‌تواند فونت خودش را برای صفحه و برای جمله‌ی پس‌زمینه داشته باشد (در بخش حالت‌ها).</span>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-        <input type="radio" name="default-font" checked={!font.assetId} onChange={() => setSettings({ font: {} })} style={{ accentColor: 'var(--accent)' }} />
-        <span style={{ flex: 1 }}>وزیرمتن (همراه افزونه)</span>
-      </label>
+      <span className="faint" style={{ fontSize: 12, lineHeight: 1.8 }}>یکی را برای کل صفحه انتخاب کن. هر حالت هم می‌تواند فونت خودش را برای صفحه و برای جمله‌ی پس‌زمینه داشته باشد (در بخش حالت‌ها). فونت تا انتخابش نکنی بارگیری نمی‌شود.</span>
+      <span className="settings-sub">همراه اورآ</span>
+      {BUILTIN_FONTS.map((f) => {
+        const on = f.id === 'b:diba' ? !font.assetId || font.assetId === 'b:diba' : font.assetId === f.id;
+        return (
+          <label key={f.id} className={`font-row${on ? ' on' : ''}`}>
+            <input type="radio" name="default-font" checked={on} onChange={() => setSettings({ font: f.id === 'b:diba' ? {} : { assetId: f.id, name: f.name } })} style={{ accentColor: 'var(--accent)' }} />
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <Sample id={f.id} text={SAMPLE} />
+              <span className="faint" style={{ fontSize: 11 }}>{f.name} · {f.note}</span>
+            </span>
+          </label>
+        );
+      })}
+      {fonts.length > 0 && <span className="settings-sub">فونت‌های من</span>}
       {fonts.map((a) => {
         const usedBy = modes.filter((m) => m.font === a.id || m.sentenceFont === a.id).map((m) => m.name);
         return (
-          <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 12, background: 'var(--fill)' }}>
+          <div key={a.id} className={`font-row${font.assetId === a.id ? ' on' : ''}`}>
             <input type="radio" name="default-font" aria-label={`پیش‌فرض: ${fontName(a.name)}`} checked={font.assetId === a.id} onChange={() => setSettings({ font: { assetId: a.id, name: fontName(a.name) } })} style={{ accentColor: 'var(--accent)' }} />
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-              <Sample id={a.id} text="امروز یک قدم کوچک · اورآ ۱۲۳" />
+              <Sample id={a.id} text={SAMPLE} />
               <span className="faint" style={{ fontSize: 11 }} dir="auto">{fontName(a.name)}{usedBy.length ? ` · در حالت ${usedBy.join('، ')}` : ''}</span>
             </span>
             <button className="icon-btn" style={{ width: 30, height: 30 }} aria-label={`حذف فونت ${fontName(a.name)}`} onClick={() => void remove(a)}><IconX size={14} /></button>

@@ -8,6 +8,7 @@ import { PrivacySection, ProfileSection } from './settings/PrivacySection';
 import { AccountSection } from './settings/AccountSection';
 import { openProfile, ProfileRing } from './ProfileRing';
 import { TourSection } from './Tour';
+import { NewsSection } from './News';
 import { APP_VERSION, IS_EXTENSION, IS_WEB_BUILD, usePhone } from '../core/platform';
 import { NotifySection } from './NotifyAsk';
 import { KnowsSection } from './settings/KnowsSection';
@@ -24,6 +25,7 @@ import { CalDavSection } from './settings/CalDavSection';
 import { ModesSection } from './settings/ModesSection';
 import { SentencesSection } from './settings/SentencesSection';
 import { FontsSection } from './settings/FontsSection';
+import { openGallery, galleryThumb } from './BgGallery';
 import { ModeButton } from './Modes';
 import { fa } from '../core/dates';
 import { searchPlaces, type Place } from '../core/location';
@@ -254,6 +256,10 @@ function BackgroundSection() {
 
   return (
     <Section title="پس‌زمینه">
+      <button className="gal-open" onClick={openGallery}>
+        <span className="gal-open-strip" aria-hidden="true">{['blackhole', 'sunset', 'forest', 'lava', 'synth'].map((id) => <img key={id} src={galleryThumb(id)} alt="" />)}</span>
+        <span className="gal-open-t"><b>گالری پس‌زمینه</b><span>برای هر سلیقه، با یک لمس · یا بگذار هوش مصنوعی برایت بسازد</span></span>
+      </button>
       <BackgroundGallery />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
         {kinds.map(([k, label]) => (
@@ -569,11 +575,11 @@ function CalendarSection() {
 
 /* ---------- Settings: a large sheet — navigation · settings · live preview ---------- */
 const GROUPS: { name: string; items: { title: string; short?: string; keys: string }[] }[] = [
-  { name: 'شروع', items: [{ title: 'آشنایی با اورآ', short: 'آشنایی', keys: 'آشنایی راهنما آموزش tour help فهمیدم' }] },
+  { name: 'شروع', items: [{ title: 'آشنایی با اورآ', short: 'آشنایی', keys: 'آشنایی راهنما آموزش tour help فهمیدم' }, { title: 'تازه‌های اورآ', short: 'تازه‌ها', keys: 'تازه جدید نسخه new what changelog' }] },
   { name: 'ظاهر', items: [
     { title: 'رنگ و پنل‌ها', short: 'رنگ و شیشه', keys: 'رنگ accent تاری blur شیشه پنل' },
     { title: 'پس‌زمینه', keys: 'پس زمینه background شیدر shader html تصویر ویدیو سه بعدی کهکشان گالری' },
-    { title: 'فونت‌ها', keys: 'فونت font قلم' },
+    { title: 'فونت‌ها', keys: 'فونت font قلم شبنم میخک سان فرانسیسکو دیودروم حریر' },
   ] },
   { name: 'رفتار', items: [
     { title: 'حالت‌ها', keys: 'حالت mode کار خستگی شب آفلاین قانون نور شب' },
@@ -764,6 +770,7 @@ export function SettingsPanel() {
         </div>
 
       <TourSection />
+      <NewsSection />
 
       <Section title="رنگ و پنل‌ها">
         <Row label="رنگ اصلی">

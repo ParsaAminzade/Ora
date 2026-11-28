@@ -6,11 +6,10 @@ import { cleanDomain, fmtMin, hasBlockPermission, nowDate, requestBlockPermissio
 import { uid } from '../../core/db';
 import { fa } from '../../core/dates';
 import { Section, Slider } from '../Panels';
-import { useFontAssets } from './FontsSection';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../core/db';
 import { sameLook } from '../../core/backgrounds';
-import { fontName } from '../../core/fonts';
+import { FontSelect } from './FontsSection';
 import { useNightLevel, levelText } from '../Modes';
 import { IconPlus, IconX, IconChevronL } from '../icons';
 import { NONE } from '../../core/none';
@@ -40,7 +39,6 @@ function ModeEditor({ m }: { m: Mode }) {
   const resetLayout = useStore((s) => s.resetModeLayout);
   const [blockDraft, setBlockDraft] = useState(m.block.join('\n'));
   const [msg, setMsg] = useState('');
-  const fonts = useFontAssets();
   const gallery = useLiveQuery(() => db.backgrounds.orderBy('createdAt').reverse().toArray(), []) ?? NONE;
   const savedLook = m.background?.kind ? gallery.find((g) => sameLook(g.bg, m.background!)) : undefined;
 
@@ -90,23 +88,13 @@ function ModeEditor({ m }: { m: Mode }) {
         <div style={{ display: 'flex', gap: 6 }}>
           <label className="muted" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
             فونت صفحه
-            <select value={m.font ?? ''} onChange={(e) => update(m.id, { font: e.target.value || undefined })} aria-label={`فونت صفحه · ${m.name}`} style={select}>
-              <option value="">فونت پیش‌فرض</option>
-              {fonts.map((f) => <option key={f.id} value={f.id}>{fontName(f.name)}</option>)}
-            </select>
+            <FontSelect value={m.font ?? ''} onChange={(v) => update(m.id, { font: v || undefined })} first="فونت پیش‌فرض" label={`فونت صفحه · ${m.name}`} style={select} />
           </label>
           <label className="muted" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
             فونت جمله
-            <select value={m.sentenceFont ?? ''} onChange={(e) => update(m.id, { sentenceFont: e.target.value || undefined })} aria-label={`فونت جمله · ${m.name}`} style={select}>
-              <option value="">مثل تنظیم جمله‌ها</option>
-              <option value="diba">دیبا</option>
-              <option value="naskh">نسخ</option>
-              <option value="vazir">وزیرمتن</option>
-              {fonts.map((f) => <option key={f.id} value={f.id}>{fontName(f.name)}</option>)}
-            </select>
+            <FontSelect value={m.sentenceFont ?? ''} onChange={(v) => update(m.id, { sentenceFont: v || undefined })} first="مثل تنظیم جمله‌ها" label={`فونت جمله · ${m.name}`} style={select} />
           </label>
         </div>
-        {fonts.length === 0 && <span className="faint" style={{ fontSize: 11 }}>برای فونت جدا، اول در بخش «فونت‌ها» فونت بارگذاری کن.</span>}
         <Slider label="تیرگی اضافه" value={m.extraDim ?? 0} min={0} max={70} unit="٪" onChange={(v) => update(m.id, { extraDim: v })} />
         <label className="muted" style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
           لحن دستیار در این حالت

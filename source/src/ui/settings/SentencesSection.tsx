@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { FontSelect } from './FontsSection';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useStore } from '../../core/state';
 import { db } from '../../core/db';
@@ -67,9 +68,8 @@ export function SentencesSection() {
           </label>
           <label className="muted" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
             قلم
-            <select value={cfg.font} onChange={(e) => set({ font: e.target.value as typeof cfg.font })} aria-label="قلم جمله" style={select}>
-              <option value="diba">دیبا</option><option value="naskh">نسخ</option><option value="vazir">وزیرمتن</option><option value="custom">فونت شخصی</option>
-            </select>
+            <FontSelect value={cfg.font === 'diba' ? '' : cfg.font === 'naskh' || cfg.font === 'vazir' ? `b:${cfg.font}` : cfg.font} onChange={(v) => set({ font: (v === 'b:diba' ? 'diba' : v === 'b:naskh' ? 'naskh' : v === 'b:vazir' ? 'vazir' : v || 'diba') as typeof cfg.font })} first="دیبا (پیش‌فرض)" label="قلم جمله" style={select}
+              extra={<option value="custom">مثل فونت صفحه</option>} />
           </label>
         </div>
 

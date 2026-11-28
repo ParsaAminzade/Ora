@@ -97,6 +97,7 @@ function registerBuiltins() {
   for (const [id, name] of scenes) {
     registerCommand({ id: `bg-${id}`, title: `پس‌زمینه: ${name}`, keywords: 'background سه بعدی 3d', icon: <IconImage />, run: () => st().setSettings({ background: { ...st().settings.background, kind: 'scene', scene: id } }) });
   }
+  registerCommand({ id: 'bg-gallery', title: 'گالری پس‌زمینه', keywords: 'background gallery wallpaper گالری پس زمینه والپیپر', icon: <IconImage />, run: () => { dispatchEvent(new Event('ora:gallery')); } });
   registerCommand({ id: 'bg-stars', title: 'پس‌زمینه: آسمان پرستاره', keywords: 'background stars', icon: <IconImage />, run: () => st().setSettings({ background: { ...st().settings.background, kind: 'starfield' } }) });
   for (const w of allWidgets()) {
     registerCommand({ id: `add-${w.type}`, title: `افزودن ویجت ${w.name}`, keywords: 'widget ویجت add', icon: <IconPlus />, run: () => { st().addWidget(w.type); st().setEditing(true); } });

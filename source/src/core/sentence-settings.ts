@@ -8,7 +8,8 @@ export interface SentenceSettings {
   waitReaction: boolean;
   /** fa: Persian only · mix: now and then an English line · en: English lines only (plus poetry if on). */
   lang: 'fa' | 'mix' | 'en';
-  font: 'diba' | 'naskh' | 'vazir' | 'custom';
+  /** 'diba' | 'naskh' | 'vazir' | 'custom' (= the page font), or a built-in id like 'b:shabnam'. */
+  font: 'diba' | 'naskh' | 'vazir' | 'custom' | `b:${string}`;
   apiUrl: string;
   apiName: string;
   /** Last successful API fetch / model line (ms). */

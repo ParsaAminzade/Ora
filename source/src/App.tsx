@@ -32,6 +32,8 @@ import { PhoneShell } from './ui/Phone';
 import { LiquidGlassHost } from './ui/LiquidGlass';
 import { LegalHost } from './ui/Legal';
 import { TourHost } from './ui/Tour';
+import { GalleryHost } from './ui/BgGallery';
+import { NewsHost } from './ui/News';
 import { UpdateHost } from './ui/Update';
 import { NotifyHost } from './ui/NotifyAsk';
 import { CauseHost } from './ui/CauseCard';
@@ -179,6 +181,8 @@ export default function App() {
       <Palette />
       <AutoModeToast />
       <TasteTest />
+      <GalleryHost />
+      <NewsHost />
       <DialogHost />
       <LiquidGlassHost />
       <TaskEditorHost />

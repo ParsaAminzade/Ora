@@ -304,7 +304,7 @@ export const useStore = create<Store>((set, get) => ({
       set({ settings, widgets, loaded: true });
     } else {
       const widgets = defaultLayout();
-      try { localStorage.setItem('ora:day-times-kept', '1'); localStorage.setItem('ora:diba-default', '1'); } catch { /* private */ } // a new install starts with the new defaults
+      try { localStorage.setItem('ora:day-times-kept', '1'); localStorage.setItem('ora:diba-default', '1'); localStorage.setItem('ora:fresh-at', String(Date.now())); } catch { /* private */ } // a new install starts with the new defaults
       set({ settings: withModes(DEFAULT_SETTINGS, widgets), widgets, loaded: true });
     }
   },
