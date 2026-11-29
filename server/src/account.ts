@@ -83,8 +83,24 @@ async function tooMany(db: D1Database, table: 'member_fails' | 'member_mails', e
   return (r?.n ?? 0) >= max;
 }
 
-/* ---------- email (Brevo's free plan: set BREVO_API_KEY and MAIL_FROM in the Worker's settings) ---------- */
-export const mailReady = (env: Env) => !!(env.BREVO_API_KEY && env.MAIL_FROM) || env.MAIL_DEBUG === '1';
+/* ---------- email ----------
+   Free and without a domain: your own Gmail over SMTP. Set GMAIL_USER (the address) and
+   GMAIL_APP_PASSWORD (a Google «App password», not your real password) in the Worker's settings.
+   Any other SMTP works too (SMTP_HOST, SMTP_PORT); Brevo (BREVO_API_KEY + MAIL_FROM) is still supported. */
+const smtpReady = (env: Env) => !!(env.GMAIL_USER && env.GMAIL_APP_PASSWORD);
+export const mailReady = (env: Env) => smtpReady(env) || !!(env.BREVO_API_KEY && env.MAIL_FROM) || env.MAIL_DEBUG === '1';
+async function sendSmtp(env: Env, to: string, subject: string, html: string): Promise<boolean> {
+  const { WorkerMailer } = await import('worker-mailer');
+  const port = Number(env.SMTP_PORT ?? 465);
+  const mailer = await WorkerMailer.connect({
+    credentials: { username: env.GMAIL_USER!, password: env.GMAIL_APP_PASSWORD!.replace(/\s+/g, '') },
+    authType: 'plain', host: env.SMTP_HOST ?? 'smtp.gmail.com', port, secure: port === 465, startTls: port !== 465,
+  });
+  try {
+    await mailer.send({ from: { name: 'اورآ', email: env.GMAIL_USER! }, to: { email: to }, subject, html, text: subject });
+    return true;
+  } finally { try { await mailer.close(); } catch { /* already closed */ } }
+}
 function codeMail(code: string, purpose: 'verify' | 'reset'): { subject: string; html: string } {
   const what = purpose === 'verify' ? 'تأیید ایمیل حساب اورآ' : 'بازیابی رمز حساب اورآ';
   const why = purpose === 'verify' ? 'برای تأیید این ایمیل در حساب اورآ' : 'برای گذاشتن رمز تازه روی حساب اورآ';
@@ -109,6 +125,9 @@ async function sendCode(env: Env, email: string, purpose: 'verify' | 'reset'): P
   await run(db, 'INSERT INTO member_mails(email, at) VALUES(?, ?)', email, now());
   if (env.MAIL_DEBUG === '1') { console.log(`[mail-debug] ${purpose} ${email} ${code}`); return 'sent'; } // local tests only (wrangler dev --var MAIL_DEBUG:1)
   const m = codeMail(code, purpose);
+  if (smtpReady(env)) {
+    try { return (await sendSmtp(env, email, m.subject, m.html)) ? 'sent' : 'fail'; } catch (e) { console.error('smtp', e); return 'fail'; }
+  }
   try {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',

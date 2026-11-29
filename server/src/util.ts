@@ -7,6 +7,10 @@ export interface Env {
   SYNC_GAP?: string;
   /** Brevo (free plan) for account emails: an API key and a sender address verified in Brevo */
   BREVO_API_KEY?: string;
+  GMAIL_USER?: string;
+  GMAIL_APP_PASSWORD?: string;
+  SMTP_HOST?: string;
+  SMTP_PORT?: string;
   MAIL_FROM?: string;
   /** local tests: log codes instead of emailing them */
   MAIL_DEBUG?: string;
