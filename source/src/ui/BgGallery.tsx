@@ -154,6 +154,18 @@ function Gallery({ onClose }: { onClose(): void }) {
     tried(it);
     setMsg(`«${it.name}» روی صفحه است.`);
   };
+  /** Almost half of people keep a photo of their own (family, pets, memories): that is one tap here. */
+  const useOwn = async (f: File) => {
+    if (!prev) setPrev({ ...current() });
+    const video = f.type.startsWith('video/');
+    if (f.size > 120 * 1024 * 1024) { setMsg('این فایل خیلی بزرگ است (بیشتر از ۱۲۰ مگابایت).'); return; }
+    const assetId = uid();
+    await db.assets.put({ id: assetId, kind: video ? 'video' : 'image', name: f.name, mime: f.type, blob: f, createdAt: Date.now() });
+    const bg: Partial<Background> = { kind: video ? 'video' : 'image', assetId, dim: 20 };
+    put(bg);
+    void saveBackground({ ...useStore.getState().settings.background, ...bg } as Background, f.name.replace(/\.[^.]+$/, ''));
+    setMsg('عکس خودت روی صفحه است و در «پس‌زمینه‌های من» هم ماند. فقط روی همین دستگاه است و جایی فرستاده نمی‌شود.');
+  };
   const undo = () => { if (prev) { put(prev); setPrev(null); setMsg('پس‌زمینه‌ی قبلی برگشت.'); } };
   const copy = async () => {
     try { await navigator.clipboard.writeText(AI_PROMPT); } catch {
@@ -182,6 +194,10 @@ function Gallery({ onClose }: { onClose(): void }) {
         </header>
         <div className="gal-who" ref={hscroll} role="radiogroup" aria-label="برای تو اگر">
           <span className="gal-who-l">برای تو اگر…</span>
+          <label className="gal-who-b gal-mine" title="عکس یا ویدیوی خودت را پس‌زمینه کن">
+            <span aria-hidden="true">♥</span>عکس خودت را می‌خواهی
+            <input type="file" accept="image/*,video/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void useOwn(f); }} />
+          </label>
           {PERSONAS.map(([id, name, ico]) => (
             <button key={id} role="radio" aria-checked={who === id} className={`gal-who-b${who === id ? ' on' : ''}`} onClick={() => pickWho(who === id ? null : id)}>
               <span aria-hidden="true">{ico}</span>{name}

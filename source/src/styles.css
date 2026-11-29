@@ -2400,3 +2400,5 @@ body:has(.gal-bd) .ora-tip, body:has(.gal-bd) .tour-nudge, body:has(.gal-bd) .nw
 .hs.hs-more-end { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
 .hs.hs-more-start { -webkit-mask-image: linear-gradient(to left, transparent, #000 48px); mask-image: linear-gradient(to left, transparent, #000 48px); }
 .hs.hs-more-start.hs-more-end { -webkit-mask-image: linear-gradient(to left, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
+.gal-who-b.gal-mine { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+.gal-who-b.gal-mine:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -74,6 +74,17 @@ export const GALLERY: GalleryItem[] = [
   { id: 'soundwave', name: 'موج صدا', line: 'موج‌های نورانی که مثل یک ملودی بالا و پایین می‌روند.', tags: ['color'], bg: sh(S.SH_SOUNDWAVE, 0) },
   { id: 'breathe', name: 'نفس بکش', line: 'دایره‌ای که با ریتم دم (۴ ثانیه)، نگه داشتن (۴) و بازدم (۶) بزرگ و کوچک می‌شود.', tags: ['calm', 'dark'], bg: sh(S.SH_BREATHE, 0, 24) },
   { id: 'fluid', name: 'مایع رنگی', line: 'مایعی که با حرکت موس رنگ‌ها را می‌چرخاند و گاهی خودش موج برمی‌دارد.', tags: ['color', 'live'], bg: { kind: 'html', dim: 0 }, html: FLUID, credit: 'Pavel Dobryakov · MIT' },
+  // --- from the research (see the 2.13.0 notes): the styles each kind of person keeps
+  { id: 'animesky', name: 'آسمان انیمه‌ای', line: 'ابرهای بزرگ با سایه‌های تخت در غروب صورتی؛ همان آسمانی که در انیمه‌ها می‌بینی.', tags: ['color', 'calm'], bg: sh(S.SH_ANIME_SKY, 10, 24) },
+  { id: 'girih', name: 'کاشی ایرانی', line: 'گره‌ی هشت‌پر با لاجوردی و فیروزه‌ای و خط‌های طلایی، مثل کاشی‌های اصفهان.', tags: ['color'], bg: sh(S.SH_GIRIH, 15, 24) },
+  { id: 'girihyazd', name: 'کاشی یزد', line: 'ستاره‌ی دوازده‌پر با فیروزه‌ای و آجری.', tags: ['color'], bg: sh(S.SH_GIRIH_YAZD, 15, 24) },
+  { id: 'shamseh', name: 'شمسه', line: 'نقش خورشیدی طلایی وسط لاجورد که خیلی آرام می‌چرخد.', tags: ['dark', 'calm'], bg: sh(S.SH_SHAMSEH, 0, 24) },
+  { id: 'lofiwindow', name: 'پنجره‌ی بارانی', line: 'شب، شهر محو پشت شیشه و قطره‌هایی که سر می‌خورند. حال‌وهوای لوفای.', tags: ['calm', 'dark'], bg: sh(S.SH_LOFI_WINDOW, 0, 24) },
+  { id: 'nord', name: 'نورد', line: 'کوه‌های مینیمال با رنگ‌های تم Nord؛ آبی یخی و خاکستری.', tags: ['calm', 'dark'], bg: sh(S.SH_NORD, 0, 24) },
+  { id: 'gruvbox', name: 'گروباکس', line: 'کوه‌های مینیمال با رنگ‌های گرم و کهربایی تم Gruvbox.', tags: ['calm', 'dark'], bg: sh(S.SH_GRUVBOX, 0, 24) },
+  { id: 'catppuccin', name: 'کتپوچین', line: 'کوه‌های مینیمال با رنگ‌های پاستلی تم Catppuccin.', tags: ['calm', 'color'], bg: sh(S.SH_CATPPUCCIN, 0, 24) },
+  { id: 'highlands', name: 'ارتفاعات مه‌آلود', line: 'تپه‌های سبز در مه، مثل کوهستان‌های اسکاتلند.', tags: ['nature', 'calm'], bg: sh(S.SH_HIGHLANDS, 10, 24) },
+  { id: 'cybercity', name: 'شهر سایبرپانک', line: 'آسمان‌خراش‌های نئونی در شب بارانی.', tags: ['color', 'dark'], bg: sh(S.SH_CYBER_CITY, 10) },
 ];
 
 /** Pictures from the default wallpaper sets of elementary OS, Pop!_OS, KDE Plasma and GNOME — each
@@ -85,31 +96,43 @@ export const PHOTO_ITEMS: GalleryItem[] = (PHOTOS as { id: string; name: string;
 }));
 export const ALL_ITEMS: GalleryItem[] = [...GALLERY, ...PHOTO_ITEMS];
 
-/** «برای تو اگر…»: the standard set for each kind of person — hand-picked ids, plus pictures by tag. */
-export type Persona = 'dev' | 'gamer' | 'film' | 'reader' | 'designer' | 'student' | 'music' | 'calm';
+/** «برای تو اگر…». The groups come from what people actually keep on their screens:
+ *  - a survey of 2,000 US adults (Talker Research, June 2026): family, partner, pets and own photos ≈ 47%,
+ *    nature and landscapes 11%, defaults 10%, shows and films 5%;
+ *  - the Wallpaper Engine catalogue by category: anime 3.8k, gaming 3.5k, fantasy 2.3k, landscape 1.5k,
+ *    relaxing 1.3k, sci-fi 1.1k, abstract 0.5k, cyberpunk 0.2k, pixel art 0.1k, music 0.1k;
+ *  - developer setups (r/unixporn and themed collections): Nord, Gruvbox, Catppuccin, monochrome, calm landscapes;
+ *  - Pinterest Predicts 2026: misty highlands +465%, «poetcore» +175%, opalescent/celestial +115%;
+ *  - for Ora's own (Iranian) audience: Persian tilework. */
+export type Persona = 'nature' | 'anime' | 'gamer' | 'calm' | 'space' | 'dev' | 'reader' | 'iran' | 'film' | 'music';
 export const PERSONAS: [Persona, string, string][] = [
-  ['dev', 'برنامه‌نویسی', '⌨'], ['gamer', 'گیمری', '🎮'], ['film', 'اهل فیلمی', '🎬'], ['reader', 'اهل کتاب و نوشتنی', '📖'],
-  ['designer', 'طراح و هنری', '🎨'], ['student', 'درس می‌خوانی', '✎'], ['music', 'اهل موسیقی', '♫'], ['calm', 'دنبال آرامشی', '☾'],
+  ['nature', 'طبیعت‌دوستی', '⛰'], ['anime', 'اهل انیمه‌ای', '🌸'], ['gamer', 'گیمری و فانتزی دوست داری', '🎮'], ['calm', 'دنبال آرامش و لوفای هستی', '☾'],
+  ['space', 'عاشق فضا و علمی‌تخیلی هستی', '🪐'], ['dev', 'برنامه‌نویس و مینیمالی', '⌨'], ['reader', 'اهل کتاب و شعری', '📖'], ['iran', 'هنر ایرانی دوست داری', '✦'],
+  ['film', 'اهل فیلمی', '🎬'], ['music', 'اهل موسیقی هستی', '♫'],
 ];
 const PICKS: Record<Persona, string[]> = {
-  dev: ['coderain', 'terminal', 'network', 'life', 'contour', 'quiet', 'neontunnel', 'synth', 'rain', 'charcoal'],
-  gamer: ['pixelsunset', 'neontunnel', 'pixelspace', 'synth', 'gargantua', 'blackhole', 'lava', 'nebula', 'holo', 'fireflies'],
-  film: ['projector', 'bokeh', 'noir', 'gargantua', 'rain', 'sunset', 'mountains', 'starfield', 'aurora'],
-  reader: ['candle', 'ink', 'sand', 'forest', 'quiet', 'rain', 'breath', 'mountains'],
-  designer: ['fluid', 'holo', 'breath', 'contour', 'lava', 'ink', 'nebula', 'synth'],
-  student: ['quiet', 'rain', 'breathe', 'breath', 'forest', 'candle', 'mountains', 'charcoal', 'sand'],
-  music: ['soundwave', 'synth', 'lava', 'holo', 'fireflies', 'aurora', 'neontunnel', 'bokeh', 'fluid'],
-  calm: ['breathe', 'breath', 'waves', 'sunset', 'ripple', 'mountains', 'forest', 'fireflies', 'ink'],
+  nature: ['highlands', 'sunset', 'mountains', 'forest', 'waves', 'aurora', 'ripple', 'fireflies'],
+  anime: ['animesky', 'pixelsunset', 'fireflies', 'aurora', 'lofiwindow', 'sunset', 'catppuccin', 'nebula'],
+  gamer: ['cybercity', 'pixelsunset', 'pixelspace', 'neontunnel', 'synth', 'gargantua', 'blackhole', 'lava'],
+  calm: ['lofiwindow', 'breathe', 'breath', 'rain', 'candle', 'waves', 'highlands', 'quiet', 'ink'],
+  space: ['gargantua', 'blackhole', 'nebula', 'starfield', 'galaxy', 'pixelspace', 'holo', 'aurora'],
+  dev: ['nord', 'gruvbox', 'catppuccin', 'coderain', 'terminal', 'network', 'life', 'contour', 'quiet', 'charcoal'],
+  reader: ['candle', 'ink', 'lofiwindow', 'sand', 'forest', 'highlands', 'rain', 'quiet'],
+  iran: ['girih', 'girihyazd', 'shamseh', 'candle', 'sand', 'sunset', 'ink'],
+  film: ['projector', 'noir', 'bokeh', 'gargantua', 'cybercity', 'rain', 'sunset', 'starfield'],
+  music: ['soundwave', 'synth', 'neontunnel', 'lava', 'fluid', 'bokeh', 'fireflies', 'holo'],
 };
 const PICTURE_RULE: Record<Persona, (t: GalleryTag[]) => boolean> = {
-  dev: (t) => t.includes('abstract') && t.includes('dark'),
+  nature: (t) => t.includes('photo') && t.includes('nature'),
+  anime: (t) => t.includes('art') && !t.includes('space'),
   gamer: (t) => t.includes('art') && (t.includes('space') || t.includes('color')),
-  film: (t) => t.includes('photo') && (t.includes('dark') || t.includes('space')),
-  reader: (t) => t.includes('photo') && t.includes('nature') && t.includes('calm'),
-  designer: (t) => t.includes('abstract'),
-  student: (t) => t.includes('calm') && !t.includes('color'),
-  music: (t) => t.includes('abstract') && t.includes('color'),
   calm: (t) => t.includes('calm'),
+  space: (t) => t.includes('space'),
+  dev: (t) => t.includes('abstract') && t.includes('dark'),
+  reader: (t) => t.includes('photo') && t.includes('nature') && t.includes('calm'),
+  iran: (t) => t.includes('abstract') && t.includes('color') && !t.includes('dark'),
+  film: (t) => t.includes('photo') && (t.includes('dark') || t.includes('space')),
+  music: (t) => t.includes('abstract') && t.includes('color'),
 };
 export function forPersona(p: Persona): GalleryItem[] {
   const picked = PICKS[p].map((id) => ALL_ITEMS.find((x) => x.id === id)).filter((x): x is GalleryItem => !!x);

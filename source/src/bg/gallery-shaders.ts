@@ -779,3 +779,196 @@ void mainImage(out vec4 o, in vec2 fc){
   o = vec4(c, 1.);
 }
 `;
+
+/* ---------- from the research: what each kind of person really keeps ---------- */
+export const SH_ANIME_SKY = `// آسمان انیمه‌ای: ابرهای بزرگ با سایه‌های تخت، غروب صورتی و نارنجی
+${NOISE}
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 uv = fc/iResolution.xy;
+  vec2 p = fc/iResolution.y;
+  float t = iTime*.008;
+  vec3 top = vec3(.16,.22,.52), mid = vec3(.62,.45,.72), low = vec3(1.,.66,.52);
+  vec3 c = mix(low, mid, smoothstep(0., .45, uv.y));
+  c = mix(c, top, smoothstep(.4, 1., uv.y));
+  for(float i=0.; i<3.; i++){
+    vec2 q = p*vec2(1.2, 2.6) + vec2(t*(1. + i*.6) + i*3.7, i*1.3);
+    float n = fbm(q*(1.1 + i*.25));
+    float shape = n + (uv.y - .35 - i*.12)*1.2;
+    float body = smoothstep(.62, .64, shape);
+    float shade = smoothstep(.62, .7, fbm(q*1.1 + vec2(.06, .08)) + (uv.y - .35 - i*.12)*1.2);
+    vec3 lit = mix(vec3(1.,.86,.8), vec3(1.,.95,.92), i/2.);
+    vec3 dark = mix(vec3(.72,.52,.72), vec3(.55,.45,.75), i/2.);
+    vec3 cl = mix(dark, lit, step(.5, shade));
+    c = mix(c, cl, body*(.95 - i*.12));
+  }
+  vec2 g = fc/iResolution.y*120.; vec2 id = floor(g);
+  c += step(.995, fract(sin(dot(id, vec2(12.9898,78.233)))*43758.5453))*smoothstep(.7, 1., uv.y)*.6;
+  o = vec4(c*.82, 1.);
+}
+`;
+
+export const SH_GIRIH = `// کاشی ایرانی: گره‌ی هشت‌پر با آبی اصفهانی و خط‌های طلایی، که خیلی آرام می‌درخشد
+const float PI = 3.14159265;
+float star(vec2 p, float r, float n, float m){
+  float an = PI/n, en = PI/m;
+  vec2 acs = vec2(cos(an), sin(an)), ecs = vec2(cos(en), sin(en));
+  float bn = mod(atan(p.x, p.y), 2.*an) - an;
+  p = length(p)*vec2(cos(bn), abs(sin(bn)));
+  p -= r*acs; p += ecs*clamp(-dot(p, ecs), 0., r*acs.y/ecs.y);
+  return length(p)*sign(p.x);
+}
+void mainImage(out vec4 o, in vec2 fc){
+  float S = iResolution.y/3.4;
+  vec2 p = fc/S;
+  vec2 cell = floor(p), f = fract(p) - .5;
+  float d = star(f, .36, 8., 3.2);
+  float d2 = star(f - vec2(.5), .2, 4., 2.5);
+  d2 = min(d2, star(f + vec2(.5), .2, 4., 2.5));
+  d2 = min(d2, star(f - vec2(.5, -.5), .2, 4., 2.5));
+  d2 = min(d2, star(f - vec2(-.5, .5), .2, 4., 2.5));
+  float px = 1.5/S;
+  vec3 deep = vec3(.03,.08,.16), lapis = vec3(.06,.22,.42), tur = vec3(.1,.5,.55), gold = vec3(.85,.68,.35);
+  vec3 c = deep;
+  c = mix(c, lapis, smoothstep(px, -px, d));
+  c = mix(c, tur*.8, smoothstep(px, -px, d + .1));
+  c = mix(c, vec3(.08,.16,.26), smoothstep(px, -px, d2));
+  float lines = smoothstep(.012 + px, .012, abs(d)) + smoothstep(.01 + px, .01, abs(d2));
+  float shine = .55 + .45*sin(iTime*.4 + (cell.x + cell.y)*.7);
+  c = mix(c, gold*(.7 + .3*shine), clamp(lines, 0., 1.));
+  vec2 q = (fc - .5*iResolution.xy)/iResolution.y;
+  c *= .55 + .45*smoothstep(1.3, .2, length(q));
+  o = vec4(c*.85, 1.);
+}
+`;
+
+export const SH_LOFI_WINDOW = `// پنجره‌ی بارانی: شب، شهر محو پشت شیشه و قطره‌هایی که سر می‌خورند؛ حال‌وهوای لوفای
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 uv = fc/iResolution.xy;
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  float t = iTime;
+  vec3 c = mix(vec3(.05,.05,.11), vec3(.12,.08,.16), uv.y);
+  for(float i=0.; i<22.; i++){
+    vec2 pos = vec2(h(vec2(i,1.))*1.9 - .95, h(vec2(i,2.))*.5 - .35);
+    float r = .04 + .06*h(vec2(i,3.));
+    vec3 hue = mix(vec3(1.,.6,.3), vec3(1.,.4,.6), h(vec2(i,4.)));
+    hue = mix(hue, vec3(.4,.7,1.), step(.7, h(vec2(i,5.))));
+    c += hue*smoothstep(r, r*.2, length(p - pos))*.18;
+  }
+  vec2 g = vec2(fc.x/iResolution.y*14., fc.y/iResolution.y*2.);
+  float col = floor(g.x), sp = h(vec2(col, 1.));
+  float y = fract(g.y + t*(.05 + .12*sp) + sp*7.);
+  float drop = smoothstep(.04, .0, abs(fract(g.x) - .5) - .02)*smoothstep(.0, .02, y)*smoothstep(.12, .02, y)*step(.6, sp);
+  c += vec3(.7,.75,.9)*drop*.35;
+  vec2 dg = fc/iResolution.y*38.; vec2 di = floor(dg);
+  float dd = length(fract(dg) - .5 - (vec2(h(di), h(di + 3.)) - .5)*.5);
+  c += vec3(.5,.55,.7)*smoothstep(.12, .05, dd)*step(.86, h(di + 9.))*.25;
+  float frameX = smoothstep(.012, .0, abs(uv.x - .5) - .006);
+  float frameY = smoothstep(.012, .0, abs(uv.y - .52) - .006);
+  float edge = 1. - smoothstep(.0, .04, min(min(uv.x, 1. - uv.x), min(uv.y, 1. - uv.y)));
+  c = mix(c, vec3(.16,.1,.08), clamp(frameX + frameY + edge, 0., 1.));
+  c += vec3(1.,.55,.25)*.06*smoothstep(.5, 0., uv.y);
+  o = vec4(c, 1.);
+}
+`;
+
+/** Minimal mountains in a developer palette (Nord, Gruvbox, Catppuccin). Colours are the themes' own hex values. */
+const paletteHills = (name: string, sky: string, a: string, b: string, cc: string, d: string, sun: string) => `// ${name}: کوه‌های مینیمال با رنگ‌های تم ${name}
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h(vec2(i,0.)), h(vec2(i+1.,0.)), f); }
+vec3 hx(float r, float g, float b){ return vec3(r, g, b)/255.; }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 uv = fc/iResolution.xy;
+  float t = iTime*.01;
+  vec3 c = ${sky};
+  vec2 sp = (fc - vec2(.68, .66)*iResolution.xy)/iResolution.y;
+  c = mix(c, ${sun}, smoothstep(.075, .072, length(sp)));
+  vec3 L[4]; L[0] = ${a}; L[1] = ${b}; L[2] = ${cc}; L[3] = ${d};
+  for(int i=0; i<4; i++){
+    float fi = float(i);
+    float x = uv.x*(2. + fi) + t*(1. + fi) + fi*7.3;
+    float hgt = .62 - fi*.13 + (n1(x*1.4)*.6 + n1(x*3.1)*.25 - .4)*(.28 - fi*.03);
+    c = mix(c, L[i], smoothstep(hgt + .002, hgt - .002, uv.y));
+  }
+  o = vec4(c, 1.);
+}
+`;
+export const SH_NORD = paletteHills('Nord', 'mix(hx(76.,86.,106.), hx(46.,52.,64.), uv.y)', 'hx(94.,129.,172.)', 'hx(76.,86.,106.)', 'hx(67.,76.,94.)', 'hx(46.,52.,64.)', 'hx(236.,239.,244.)');
+export const SH_GRUVBOX = paletteHills('Gruvbox', 'mix(hx(214.,93.,14.), hx(40.,40.,40.), smoothstep(.2, 1., uv.y))', 'hx(124.,111.,100.)', 'hx(80.,73.,69.)', 'hx(60.,56.,54.)', 'hx(29.,32.,33.)', 'hx(250.,189.,47.)');
+export const SH_CATPPUCCIN = paletteHills('Catppuccin', 'mix(hx(245.,194.,231.)*.55, hx(30.,30.,46.), smoothstep(.15, 1., uv.y))', 'hx(180.,190.,254.)*.6', 'hx(137.,180.,250.)*.45', 'hx(88.,91.,112.)', 'hx(24.,24.,37.)', 'hx(249.,226.,175.)');
+
+export const SH_HIGHLANDS = `// ارتفاعات مه‌آلود: تپه‌های سبز در مه، مثل کوهستان‌های اسکاتلند
+${NOISE}
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 uv = fc/iResolution.xy;
+  vec2 p = fc/iResolution.y;
+  float t = iTime*.006;
+  vec3 c = mix(vec3(.62,.66,.64), vec3(.36,.42,.45), uv.y);
+  for(float i=0.; i<5.; i++){
+    float x = p.x*(1.2 + i*.5) + t*(1. + i) + i*5.1;
+    float hgt = .7 - i*.12 + (fbm(vec2(x, i))*.8 - .4)*(.3 - i*.03);
+    vec3 col = mix(vec3(.42,.5,.42), vec3(.12,.2,.14), i/4.);
+    float a = smoothstep(hgt + .003, hgt - .003, uv.y);
+    c = mix(c, col, a);
+    float mist = fbm(vec2(p.x*1.5 + t*8. + i*3., uv.y*5. - i));
+    c = mix(c, vec3(.72,.76,.74), smoothstep(.5, .85, mist)*.35*(1. - i/5.)*smoothstep(hgt + .05, hgt - .08, uv.y));
+  }
+  o = vec4(c*.82, 1.);
+}
+`;
+
+export const SH_CYBER_CITY = `// شهر سایبرپانک: آسمان‌خراش‌های نئونی در شب بارانی
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 uv = fc/iResolution.xy;
+  float asp = iResolution.x/iResolution.y;
+  vec3 c = mix(vec3(.18,.03,.2), vec3(.02,.02,.06), uv.y);
+  c += vec3(.5,.1,.5)*.25*exp(-uv.y*4.);
+  for(float L=0.; L<3.; L++){
+    float w = .035 + L*.02;
+    float x = uv.x*asp/w + L*13. + iTime*.02*(L + 1.);
+    float id = floor(x), fx = fract(x);
+    float hgt = .25 + .45*h(vec2(id, L)) - L*.08;
+    if(uv.y < hgt && fx > .08 && fx < .92){
+      vec3 b = mix(vec3(.06,.03,.1), vec3(.01,.01,.03), L/2.);
+      vec2 win = vec2(fx*6., uv.y*90.);
+      float lit = step(.62, h(floor(win) + id*7.))*step(.3, fract(win.x))*step(.35, fract(win.y));
+      vec3 wc = mix(vec3(1.,.3,.8), vec3(.2,.9,1.), step(.5, h(vec2(id, 9.))));
+      b += wc*lit*(.5 - L*.12);
+      float sign = step(abs(uv.y - hgt + .05), .012)*step(.7, h(vec2(id, 4.)))*step(.25, fx)*step(fx, .75);
+      b += wc*sign*(.7 + .3*sin(iTime*3. + id));
+      c = b;
+    }
+  }
+  vec2 g = vec2(fc.x/iResolution.y*60., fc.y/iResolution.y*4. + iTime*3.);
+  float r = step(.9, h(floor(g)))*smoothstep(.0, .3, fract(g.y))*smoothstep(.6, .3, fract(g.y))*smoothstep(.06, .0, abs(fract(g.x) - .5) - .02);
+  c += vec3(.5,.6,.9)*r*.18;
+  o = vec4(c, 1.);
+}
+`;
+
+/** Variants of the Persian tile: a twelve-point star in Yazd's turquoise and terracotta, and a mosque-dome blue. */
+export const SH_GIRIH_YAZD = SH_GIRIH.replace('// کاشی ایرانی: گره‌ی هشت‌پر با آبی اصفهانی و خط‌های طلایی، که خیلی آرام می‌درخشد', '// کاشی یزد: ستاره‌ی دوازده‌پر با فیروزه‌ای و آجری')
+  .replace('float d = star(f, .36, 8., 3.2);', 'float d = star(f, .38, 12., 4.2);')
+  .replace('vec3 deep = vec3(.03,.08,.16), lapis = vec3(.06,.22,.42), tur = vec3(.1,.5,.55), gold = vec3(.85,.68,.35);', 'vec3 deep = vec3(.16,.07,.04), lapis = vec3(.08,.32,.34), tur = vec3(.55,.25,.14), gold = vec3(.92,.82,.62);');
+export const SH_SHAMSEH = `// شمسه: نقش خورشیدی طلایی وسط لاجورد، که خیلی آرام می‌چرخد
+const float PI = 3.14159265;
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  float r = length(p), a = atan(p.y, p.x) + iTime*.02;
+  vec3 c = mix(vec3(.05,.12,.28), vec3(.02,.04,.1), smoothstep(0., .9, r));
+  float petals = cos(a*16.)*.5 + .5, petals2 = cos(a*32. + PI)*.5 + .5;
+  float ring1 = smoothstep(.004, 0., abs(r - (.22 + .03*petals)));
+  float ring2 = smoothstep(.004, 0., abs(r - (.32 + .02*petals2)));
+  float ring3 = smoothstep(.003, 0., abs(r - .42));
+  float rays = smoothstep(.02, 0., abs(fract(a/(2.*PI)*32.) - .5)*r*6.)*step(.1, r)*step(r, .42);
+  float core = smoothstep(.12, .0, r - .04*petals);
+  vec3 gold = vec3(.9,.72,.38);
+  c += gold*(ring1 + ring2*.8 + ring3*.6 + rays*.25);
+  c = mix(c, vec3(.1,.45,.5), core*.6);
+  c += gold*core*.25*(.7 + .3*sin(iTime*.5));
+  vec2 q = fract(p*7.) - .5;
+  c += gold*.06*smoothstep(.06, .0, abs(abs(q.x) + abs(q.y) - .35))*smoothstep(.42, .6, r);
+  o = vec4(c*.85, 1.);
+}
+`;
