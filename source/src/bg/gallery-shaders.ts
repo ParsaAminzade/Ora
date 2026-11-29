@@ -972,3 +972,147 @@ void mainImage(out vec4 o, in vec2 fc){
   o = vec4(c*.85, 1.);
 }
 `;
+
+/* ---------- objects people recognise themselves in (music, film) ----------
+   Composition follows the KDE wallpaper guide: one subject, large shapes, calm top third,
+   one or two main colours, medium-dark so Ora's cards stay readable. */
+export const SH_PIANO = `// پیانو: کلیدها از نزدیک در نور گرم، و گاهی یک کلید خودش پایین می‌رود
+float h1(float n){ return fract(sin(n)*43758.5453); }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 uv = fc/iResolution.xy;
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  vec3 c = mix(vec3(.05,.035,.03), vec3(.012,.01,.012), uv.y);
+  for(float i=0.; i<12.; i++){
+    vec2 bp = vec2(h1(i)*2.4 - 1.2, .15 + h1(i*1.7)*.4);
+    float r = .04 + .06*h1(i*2.3);
+    c += vec3(1.,.7,.4)*smoothstep(r, r*.3, length(p - bp))*.08;
+  }
+  // keyboard plane in perspective: rows recede to the top
+  float horizon = .62;
+  if(uv.y < horizon - .08){
+    float z = (horizon - uv.y);
+    float x = (uv.x - .5)/z*.22 + iTime*.004;
+    float key = floor(x*7.);
+    float fx = fract(x*7.);
+    float frontEdge = smoothstep(.0, .006, uv.y - .02);
+    float press = smoothstep(.98, 1., sin(iTime*1.3 + key*2.1)*.5 + .5) * step(.6, h1(key*3.1));
+    vec3 white = vec3(.86,.83,.78)*(.55 + .45*smoothstep(.0, .5, z));
+    white *= 1. - press*.25;
+    vec3 kc = white*smoothstep(.0, .04, fx)*smoothstep(1., .96, fx) + vec3(.1,.08,.07)*(1. - smoothstep(.0, .04, fx)*smoothstep(1., .96, fx));
+    float oct = mod(key, 7.);
+    float hasBlack = step(.5, float(oct != 2. && oct != 6.));
+    float blackZone = step(z, .3)*0. + step(.42, z);
+    float black = hasBlack*step(abs(fx - 1.) - .0, .3)*0.;
+    float bx = abs(fract(x*7. + .5) - .5);
+    float isBlack = hasBlack*step(bx, .18)*step(z, .36);
+    vec3 bk = vec3(.025,.02,.02) + vec3(.25,.2,.18)*smoothstep(.36, .1, z)*.15;
+    kc = mix(kc, bk, isBlack);
+    float light = (exp(-pow((uv.x - .62)*1.6, 2.))*.75 + .12)*smoothstep(.62, .2, z);
+    c = kc*light*frontEdge + c*(1. - frontEdge);
+  } else {
+    float lid = smoothstep(horizon - .08, horizon - .07, uv.y)*smoothstep(horizon + .02, horizon, uv.y);
+    c = mix(c, vec3(.04,.03,.03) + vec3(.35,.22,.12)*.25*exp(-pow((uv.x - .6)*2., 2.)), lid);
+  }
+  c *= smoothstep(1.5, .3, length(p*vec2(.8, 1.)));
+  o = vec4(c, 1.);
+}
+`;
+
+export const SH_VINYL = `// صفحه‌ی گرامافون: شیارهای صفحه از نزدیک، با برقی که دور آن می‌چرخد
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  vec2 ctr = vec2(.42*iResolution.x/iResolution.y, -.18);
+  vec2 q = p - ctr;
+  float r = length(q), a = atan(q.y, q.x);
+  vec3 c = mix(vec3(.06,.03,.05), vec3(.015,.012,.02), length(p));
+  float R = .78;
+  if(r < R){
+    float grooves = .5 + .5*sin(r*900. + h(vec2(floor(r*120.), 1.))*6.);
+    float sheen = pow(abs(cos(a - iTime*.6*0. + 2.2 + .25*sin(r*12.))), 30.);
+    float sheen2 = pow(abs(cos(a + .9)), 40.)*.6;
+    c = vec3(.03,.03,.035) + vec3(.06)*grooves*.25;
+    c += vec3(.9,.8,.7)*(sheen + sheen2)*.18*smoothstep(.2, .35, r);
+    float rot = a + iTime*3.49; // 33⅓ rpm
+    float label = smoothstep(.2, .195, r);
+    vec3 lc = mix(vec3(.75,.2,.15), vec3(.9,.7,.3), step(.5, fract(rot/6.2832*2.)));
+    lc *= .8 + .2*smoothstep(.0, .2, r);
+    c = mix(c, lc*.75, label);
+    c = mix(c, vec3(.02), smoothstep(.014, .01, r));
+    c *= smoothstep(R, R - .004, r);
+  }
+  // tonearm
+  vec2 pv = ctr + vec2(.62, .58);
+  vec2 tip = ctr + vec2(.18, .5)*(.95 + .02*sin(iTime*.2));
+  vec2 pa = p - pv, ba = tip - pv;
+  float d = length(pa - ba*clamp(dot(pa,ba)/dot(ba,ba), 0., 1.));
+  c = mix(c, vec3(.55,.52,.5), smoothstep(.009, .006, d));
+  c = mix(c, vec3(.35), smoothstep(.04, .036, length(p - pv)));
+  c *= .9 + .1*smoothstep(1.4, .2, length(p));
+  o = vec4(c, 1.);
+}
+`;
+
+export const SH_CINEMA = `// سالن سینما: ردیف صندلی‌ها از پشت، و پرده‌ای که فیلم رویش پخش می‌شود
+${NOISE}
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 uv = fc/iResolution.xy;
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  float t = iTime;
+  vec3 c = vec3(.012,.01,.014);
+  vec2 sc = vec2(0., .2);
+  vec2 sd = abs(p - sc) - vec2(.62, .22);
+  float screen = step(max(sd.x, sd.y), 0.);
+  float scene = floor(t/7.);
+  vec2 sp = (p - sc)/vec2(.62, .22);
+  vec3 film = mix(vec3(.25,.35,.55), vec3(.85,.55,.35), fbm(sp*1.5 + scene*3.1 + t*.05));
+  film = mix(film, vec3(.05), smoothstep(.55, .75, fbm(sp*2.3 - scene*1.7 + vec2(t*.08, 0.))));
+  film *= .8 + .2*fbm(vec2(t*3., 0.));
+  c = mix(c, film*.42, screen);
+  float glow = exp(-max(max(sd.x, sd.y), 0.)*5.)*(1. - screen);
+  c += film*glow*.18;
+  c += vec3(.55,.5,.45)*.05*exp(-abs(p.y - .2)*3.)*(1. - screen)*smoothstep(.5, .2, p.y);
+  for(float row=0.; row<4.; row++){
+    float y = -.18 - row*.11;
+    float w = .085 + row*.02;
+    float x = p.x/w + row*.5;
+    float seat = smoothstep(.42, .38, abs(fract(x) - .5));
+    float top = y + .05 + .02*cos((fract(x) - .5)*3.14);
+    float s = seat*step(p.y, top);
+    vec3 sc3 = vec3(.32,.05,.06)*(.25 + .75*glow*0. + .3*exp(-abs(p.y - top)*30.));
+    c = mix(c, sc3*(.5 + row*.12) + film*.03, s);
+  }
+  c += (fract(sin(dot(fc + floor(t*24.), vec2(12.9898,78.233)))*43758.5453) - .5)*.02;
+  o = vec4(c, 1.);
+}
+`;
+
+export const SH_FILMSTRIP = `// نوار فیلم: یک حلقه‌ی فیلم ۳۵ میلی‌متری که آرام از کنارت رد می‌شود
+${NOISE}
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  float t = iTime;
+  vec3 c = mix(vec3(.04,.03,.03), vec3(.01), length(p));
+  float ang = -.28;
+  mat2 R = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
+  vec2 q = R*(p - vec2(.1, -.12));
+  float W = .2;
+  if(abs(q.y) < W){
+    vec3 strip = vec3(.05,.04,.035);
+    float x = q.x*2.4 + t*.12;
+    float fr = floor(x), fx = fract(x);
+    float sprocket = step(abs(q.y), W)*step(W - .045, abs(q.y))*step(abs(fract(q.x*14. + t*.7) - .5), .22)*step(abs(abs(q.y) - (W - .022)), .011);
+    vec2 fp = vec2(fx - .5, q.y/(W - .05)*.5);
+    float inFrame = step(abs(fx - .5), .44)*step(abs(q.y), W - .055);
+    vec3 img = mix(vec3(.75,.5,.3), vec3(.25,.35,.5), fbm(fp*2. + fr*7.3));
+    img = mix(img, vec3(.08), smoothstep(.5, .7, fbm(fp*3. - fr*2.1)));
+    img = mix(img, vec3(dot(img, vec3(.3,.59,.11))), step(.5, fract(fr*.37)));
+    strip = mix(strip, img*.75, inFrame);
+    strip = mix(strip, vec3(.7,.65,.6)*.6, sprocket);
+    c = strip;
+  }
+  c += (fract(sin(dot(fc + floor(t*24.), vec2(12.9898,78.233)))*43758.5453) - .5)*.025;
+  c *= smoothstep(1.5, .3, length(p));
+  o = vec4(c, 1.);
+}
+`;

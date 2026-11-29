@@ -6,6 +6,7 @@ import * as S from '../bg/gallery-shaders';
 import PHOTOS from '../data/bg-photos.json';
 import FLUID from '../bg/html/fluid.html?raw';
 import LIFE from '../bg/html/life.html?raw';
+import GRAMOPHONE from '../bg/html/gramophone.html?raw';
 
 export type GalleryTag = 'space' | 'nature' | 'calm' | 'color' | 'dark' | 'live' | 'photo' | 'art' | 'abstract';
 export const GALLERY_TAGS: [GalleryTag | 'all' | 'moving', string][] = [
@@ -77,6 +78,11 @@ export const GALLERY: GalleryItem[] = [
   // --- from the research (see the 2.13.0 notes): the styles each kind of person keeps
   { id: 'animesky', name: 'آسمان انیمه‌ای', line: 'ابرهای بزرگ با سایه‌های تخت در غروب صورتی؛ همان آسمانی که در انیمه‌ها می‌بینی.', tags: ['color', 'calm'], bg: sh(S.SH_ANIME_SKY, 10, 24) },
   { id: 'girih', name: 'کاشی ایرانی', line: 'گره‌ی هشت‌پر با لاجوردی و فیروزه‌ای و خط‌های طلایی، مثل کاشی‌های اصفهان.', tags: ['color'], bg: sh(S.SH_GIRIH, 15, 24) },
+  { id: 'gramophone', name: 'گرامافون', line: 'گرامافون قدیمی با صفحه‌ای که می‌چرخد و نت‌هایی که آرام بالا می‌روند.', tags: ['dark', 'calm'], bg: { kind: 'html', dim: 0 }, html: GRAMOPHONE },
+  { id: 'piano', name: 'پیانو', line: 'کلیدهای پیانو از نزدیک در نور گرم؛ گاهی یک کلید خودش پایین می‌رود.', tags: ['dark', 'calm'], bg: sh(S.SH_PIANO, 0, 24) },
+  { id: 'vinyl', name: 'صفحه‌ی گرامافون', line: 'شیارهای صفحه از نزدیک و برچسبی که با ۳۳ دور می‌چرخد.', tags: ['dark'], bg: sh(S.SH_VINYL, 0) },
+  { id: 'cinema', name: 'سالن سینما', line: 'ردیف صندلی‌های قرمز از پشت و پرده‌ای که فیلم رویش پخش می‌شود.', tags: ['dark'], bg: sh(S.SH_CINEMA, 0, 24) },
+  { id: 'filmstrip', name: 'نوار فیلم', line: 'یک حلقه‌ی فیلم ۳۵ میلی‌متری که آرام از کنارت رد می‌شود.', tags: ['dark'], bg: sh(S.SH_FILMSTRIP, 0, 24) },
   { id: 'girihyazd', name: 'کاشی یزد', line: 'ستاره‌ی دوازده‌پر با فیروزه‌ای و آجری.', tags: ['color'], bg: sh(S.SH_GIRIH_YAZD, 15, 24) },
   { id: 'shamseh', name: 'شمسه', line: 'نقش خورشیدی طلایی وسط لاجورد که خیلی آرام می‌چرخد.', tags: ['dark', 'calm'], bg: sh(S.SH_SHAMSEH, 0, 24) },
   { id: 'lofiwindow', name: 'پنجره‌ی بارانی', line: 'شب، شهر محو پشت شیشه و قطره‌هایی که سر می‌خورند. حال‌وهوای لوفای.', tags: ['calm', 'dark'], bg: sh(S.SH_LOFI_WINDOW, 0, 24) },
@@ -119,8 +125,8 @@ const PICKS: Record<Persona, string[]> = {
   dev: ['nord', 'gruvbox', 'catppuccin', 'coderain', 'terminal', 'network', 'life', 'contour', 'quiet', 'charcoal'],
   reader: ['candle', 'ink', 'lofiwindow', 'sand', 'forest', 'highlands', 'rain', 'quiet'],
   iran: ['girih', 'girihyazd', 'shamseh', 'candle', 'sand', 'sunset', 'ink'],
-  film: ['projector', 'noir', 'bokeh', 'gargantua', 'cybercity', 'rain', 'sunset', 'starfield'],
-  music: ['soundwave', 'synth', 'neontunnel', 'lava', 'fluid', 'bokeh', 'fireflies', 'holo'],
+  film: ['cinema', 'filmstrip', 'projector', 'noir', 'bokeh', 'gargantua', 'cybercity', 'rain'],
+  music: ['gramophone', 'piano', 'vinyl', 'soundwave', 'synth', 'lava', 'fluid', 'bokeh'],
 };
 const PICTURE_RULE: Record<Persona, (t: GalleryTag[]) => boolean> = {
   nature: (t) => t.includes('photo') && t.includes('nature'),
