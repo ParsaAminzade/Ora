@@ -11,6 +11,7 @@ import { sameLook, saveBackground } from '../core/backgrounds';
 import { db, uid } from '../core/db';
 import { fa } from '../core/dates';
 import { IconCheck, IconX } from './icons';
+import { hscroll } from './hscroll';
 
 const THUMBS = import.meta.glob('../assets/gallery/*.{jpg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const thumbOf = (id: string) => THUMBS[`../assets/gallery/${id}.jpg`] ?? THUMBS[`../assets/gallery/${id}.webp`];
@@ -179,7 +180,7 @@ function Gallery({ onClose }: { onClose(): void }) {
             onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setPeek(true); }} onKeyUp={() => setPeek(false)} title="نگه دار تا صفحه را بدون گالری ببینی">نگه دار و ببین</button>
           <button className="icon-btn" aria-label="بستن" onClick={onClose}><IconX size={18} /></button>
         </header>
-        <div className="gal-who" role="radiogroup" aria-label="برای تو اگر">
+        <div className="gal-who" ref={hscroll} role="radiogroup" aria-label="برای تو اگر">
           <span className="gal-who-l">برای تو اگر…</span>
           {PERSONAS.map(([id, name, ico]) => (
             <button key={id} role="radio" aria-checked={who === id} className={`gal-who-b${who === id ? ' on' : ''}`} onClick={() => pickWho(who === id ? null : id)}>
@@ -187,7 +188,7 @@ function Gallery({ onClose }: { onClose(): void }) {
             </button>
           ))}
         </div>
-        <div className="gal-tags" role="tablist" aria-label="سلیقه">
+        <div className="gal-tags" ref={hscroll} role="tablist" aria-label="سلیقه">
           {GALLERY_TAGS.map(([id, name]) => (
             <button key={id} role="tab" aria-selected={tag === id} className={`gal-tag${tag === id ? ' on' : ''}`} onClick={() => setTag(id)}>{name}</button>
           ))}
