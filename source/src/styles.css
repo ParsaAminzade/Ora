@@ -2369,3 +2369,10 @@ body:has(.gal-bd) .ora-tip, body:has(.gal-bd) .tour-nudge, body:has(.gal-bd) .nw
 .gal-frame.loading::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.45) radial-gradient(circle, transparent 14px, transparent 15px); }
 .gal-frame.loading::before { content: ''; position: absolute; z-index: 1; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: #fff; animation: gal-spin .8s linear infinite; }
 @keyframes gal-spin { to { transform: rotate(360deg); } }
+.gal-who { display: flex; gap: 8px; padding: 0 20px 10px; overflow-x: auto; scrollbar-width: none; align-items: center; }
+.gal-who-l { flex: none; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.gal-who-b { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--fill); color: var(--text); font-size: 13px; cursor: pointer; transition: all .18s; }
+.gal-who-b span { font-size: 15px; }
+.gal-who-b:hover { background: var(--fill-2); }
+.gal-who-b.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); font-weight: 700; }
+@media (max-width: 720px) { .gal-who { padding-inline: 14px; } }

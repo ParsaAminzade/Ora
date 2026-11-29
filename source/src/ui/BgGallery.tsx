@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore, activeMode, type Background } from '../core/state';
-import { ALL_ITEMS, GALLERY_TAGS, AI_PROMPT, type GalleryItem, type GalleryTag } from '../core/bg-gallery';
+import { ALL_ITEMS, GALLERY_TAGS, AI_PROMPT, PERSONAS, forPersona, type GalleryItem, type GalleryTag, type Persona } from '../core/bg-gallery';
 import { noteBackground } from '../core/remote';
 import { sameLook, saveBackground } from '../core/backgrounds';
 import { db, uid } from '../core/db';
@@ -44,7 +44,16 @@ async function photoAsset(id: string): Promise<string> {
   return aid;
 }
 /** The look this gallery item gives, as stored (pictures point at their downloaded file). */
-const lookOf = (it: GalleryItem): Partial<Background> => (it.photo ? { ...it.bg, assetId: photoAssets()[it.id] } : it.bg);
+const lookOf = (it: GalleryItem): Partial<Background> => (it.photo ? { ...it.bg, assetId: photoAssets()[it.id] } : it.html ? { ...it.bg, htmlId: photoAssets()[it.id] } : it.bg);
+/** A gallery HTML page becomes one of your files the first time you pick it, and is reused after. */
+async function htmlAsset(it: GalleryItem): Promise<string> {
+  const known = photoAssets()[it.id];
+  if (known && (await db.assets.get(known))) return known;
+  const id = uid();
+  await db.assets.put({ id, kind: 'html', name: `${it.id}.html`, mime: 'text/html', blob: new Blob([it.html!], { type: 'text/html' }), createdAt: Date.now() });
+  try { localStorage.setItem(PA, JSON.stringify({ ...photoAssets(), [it.id]: id })); } catch { /* private */ }
+  return id;
+}
 
 /* ---------- the real vote: tried, and still there three days later ---------- */
 const TRY = 'ora:bg-tried';
@@ -107,6 +116,8 @@ function Thumb({ item }: { item: GalleryItem }) {
 
 function Gallery({ onClose }: { onClose(): void }) {
   const [tag, setTag] = useState<GalleryTag | 'all' | 'moving'>('all');
+  const [who, setWho] = useState<Persona | null>(() => { try { return (localStorage.getItem('ora:gal-who') as Persona) || null; } catch { return null; } });
+  const pickWho = (p: Persona | null) => { setWho(p); try { localStorage.setItem('ora:gal-who', p ?? ''); } catch { /* private */ } };
   const [loading, setLoading] = useState<string | null>(null);
   const [prev, setPrev] = useState<Partial<Background> | null>(null);
   const [peek, setPeek] = useState(false);
@@ -115,7 +126,8 @@ function Gallery({ onClose }: { onClose(): void }) {
   const [msg, setMsg] = useState('');
   const live = useStore((s) => s.settings);
   const now = useMemo(() => current(), [live]); // eslint-disable-line react-hooks/exhaustive-deps
-  const list = tag === 'all' ? ALL_ITEMS : tag === 'moving' ? ALL_ITEMS.filter((g) => !g.photo) : ALL_ITEMS.filter((g) => g.tags.includes(tag));
+  const pool = who ? forPersona(who) : ALL_ITEMS;
+  const list = tag === 'all' ? pool : tag === 'moving' ? pool.filter((g) => !g.photo) : pool.filter((g) => g.tags.includes(tag));
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.dlg-backdrop:not(.gal-bd)')) { e.stopPropagation(); onClose(); } };
@@ -134,6 +146,9 @@ function Gallery({ onClose }: { onClose(): void }) {
         void saveBackground({ ...useStore.getState().settings.background, ...it.bg, kind: 'image', assetId }, it.name);
       } catch { setLoading(null); setMsg('دریافت عکس نشد. اینترنت را بررسی کن و دوباره بزن.'); return; }
       setLoading(null);
+    } else if (it.html) {
+      const htmlId = await htmlAsset(it);
+      put({ ...it.bg, kind: 'html', htmlId });
     } else put(it.bg);
     tried(it);
     setMsg(`«${it.name}» روی صفحه است.`);
@@ -164,6 +179,14 @@ function Gallery({ onClose }: { onClose(): void }) {
             onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setPeek(true); }} onKeyUp={() => setPeek(false)} title="نگه دار تا صفحه را بدون گالری ببینی">نگه دار و ببین</button>
           <button className="icon-btn" aria-label="بستن" onClick={onClose}><IconX size={18} /></button>
         </header>
+        <div className="gal-who" role="radiogroup" aria-label="برای تو اگر">
+          <span className="gal-who-l">برای تو اگر…</span>
+          {PERSONAS.map(([id, name, ico]) => (
+            <button key={id} role="radio" aria-checked={who === id} className={`gal-who-b${who === id ? ' on' : ''}`} onClick={() => pickWho(who === id ? null : id)}>
+              <span aria-hidden="true">{ico}</span>{name}
+            </button>
+          ))}
+        </div>
         <div className="gal-tags" role="tablist" aria-label="سلیقه">
           {GALLERY_TAGS.map(([id, name]) => (
             <button key={id} role="tab" aria-selected={tag === id} className={`gal-tag${tag === id ? ' on' : ''}`} onClick={() => setTag(id)}>{name}</button>
@@ -179,6 +202,7 @@ function Gallery({ onClose }: { onClose(): void }) {
                   <span className="gal-name">{it.name}{it.by && <span className="gal-by">ساخت دولوپر</span>}</span>
                   {it.line && <span className="gal-line">{it.line}</span>}
                   {it.photo && <span className="gal-credit">{it.photo.by} · {it.photo.license}</span>}
+                  {it.credit && <span className="gal-credit">{it.credit}</span>}
                 </button>
               );
             })}

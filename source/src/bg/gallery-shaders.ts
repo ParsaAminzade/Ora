@@ -487,3 +487,295 @@ void mainImage(out vec4 o, in vec2 fc){
   o = vec4(c, 1.);
 }
 `;
+
+/* ---------- for people who code ---------- */
+export const SH_CODERAIN = `// باران کد: ستون‌های کاراکتر که آرام پایین می‌ریزند
+float h1(float n){ return fract(sin(n)*43758.5453); }
+float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+// a made-up glyph: a 5x7 grid of on/off cells that changes now and then
+float glyph(vec2 uv, float seed){
+  vec2 g = floor(uv*vec2(5.,7.));
+  if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.) return 0.;
+  return step(.5, h2(g + seed*13.1));
+}
+void mainImage(out vec4 o, in vec2 fc){
+  float cell = max(14., iResolution.y/48.);
+  vec2 c = floor(fc/cell), f = fract(fc/cell);
+  float col = c.x;
+  float speed = 3. + 6.*h1(col*7.3);
+  float len = 8. + 14.*h1(col*3.1);
+  float head = mod(iTime*speed + h1(col)*200., iResolution.y/cell + len*2.);
+  float y = iResolution.y/cell - c.y;
+  float d = head - y;
+  float trail = d >= 0. && d < len ? 1. - d/len : 0.;
+  float seed = floor(iTime*(1.5 + 3.*h1(c.x + c.y*31.))) + c.y*7. + col*3.;
+  float g = glyph((f - vec2(.18,.12))/vec2(.64,.76), seed);
+  vec3 green = vec3(.25,1.,.55);
+  vec3 c3 = green*g*pow(trail, 1.6)*.9;
+  c3 += vec3(.8,1.,.9)*g*step(0., d)*step(d, 1.)*.9;
+  c3 += vec3(0.,.02,.01);
+  o = vec4(c3*.85, 1.);
+}
+`;
+
+export const SH_TERMINAL = `// ترمینال: صفحه‌ی سبز قدیمی با خط‌های کد و مکان‌نمای چشمک‌زن
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 uv = fc/iResolution.xy;
+  vec2 q = uv - .5; q *= 1. + dot(q,q)*.12; vec2 cu = q + .5;
+  float lineH = 1./38.;
+  float scroll = iTime*.35;
+  float ln = floor((1. - cu.y)/lineH + scroll);
+  float ly = fract((1. - cu.y)/lineH + scroll);
+  float indent = floor(h(vec2(ln, 3.))*4.)*.03;
+  float len = .1 + .55*h(vec2(ln, 7.));
+  float x = cu.x - .06 - indent;
+  float words = step(.18, fract(x*18. + h(vec2(ln,1.))*3.)) * step(.2, h(vec2(floor(x*18. + h(vec2(ln,1.))*3.), ln)));
+  float text = step(0., x)*step(x, len)*step(.3, ly)*step(ly, .72)*words;
+  text *= step(.25, h(vec2(ln, 11.)));
+  vec3 c = vec3(.01,.025,.015);
+  vec3 tint = mix(vec3(.25,.95,.55), vec3(.95,.8,.35), step(.85, h(vec2(ln, 5.))));
+  c += tint*text*.42;
+  float cy = floor((1. - .82)/lineH);
+  float cursor = step(abs(cu.x - .09), .008)*step(abs(cu.y - .18), lineH*.32)*step(.5, fract(iTime*1.1));
+  c += vec3(.4,1.,.6)*cursor*.8;
+  c *= .82 + .18*sin(fc.y*3.14159);
+  c *= smoothstep(.75, .25, length(q));
+  c *= step(0., cu.x)*step(cu.x, 1.)*step(0., cu.y)*step(cu.y, 1.);
+  c += (h(fc + iTime) - .5)*.02;
+  o = vec4(c, 1.);
+}
+`;
+
+export const SH_NETWORK = `// شبکه: نقطه‌هایی که به نزدیک‌ترهایشان وصل می‌شوند
+float h1(float n){ return fract(sin(n)*43758.5453); }
+vec2 pt(vec2 cell){
+  float n = dot(cell, vec2(17.1, 113.7));
+  return cell + .5 + .38*vec2(sin(iTime*.25 + h1(n)*6.28), cos(iTime*.21 + h1(n + 1.)*6.28));
+}
+float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; return length(pa - ba*clamp(dot(pa,ba)/dot(ba,ba), 0., 1.)); }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = fc/iResolution.y*7.;
+  vec2 m = iMouse.xy/iResolution.y*7.;
+  vec2 c = floor(p);
+  float lines = 0., dots = 0.;
+  vec2 me = pt(c);
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+    vec2 a = pt(c + vec2(i,j));
+    dots += smoothstep(.07, .03, length(p - a));
+    for(int k=0;k<2;k++){
+      vec2 b = pt(c + vec2(i,j) + (k==0 ? vec2(1,0) : vec2(0,1)));
+      float L = length(a - b);
+      lines += smoothstep(.025, .0, seg(p, a, b))*smoothstep(1.6, .6, L)*.55;
+    }
+  }
+  float near = exp(-length(p - m)*1.2);
+  vec3 col = vec3(.02,.03,.06) + vec3(.35,.6,1.)*lines*(.4 + .8*near) + vec3(.7,.85,1.)*dots*(.6 + .6*near);
+  o = vec4(col, 1.);
+}
+`;
+
+/* ---------- for gamers ---------- */
+export const SH_PIXEL_SUNSET = `// غروب پیکسلی: منظره‌ی ۸ بیتی با رنگ‌های محدود
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h(vec2(i,0.)), h(vec2(i+1.,0.)), f); }
+float bayer(vec2 p){ vec2 a = mod(p, 4.); float b = mod(a.x + a.y*2., 4.); return (b*4. + mod(a.x*3. + a.y, 4.))/16.; }
+void mainImage(out vec4 o, in vec2 fc){
+  float px = max(3., floor(iResolution.y/180.));
+  vec2 g = floor(fc/px);
+  vec2 res = floor(iResolution.xy/px);
+  vec2 uv = g/res;
+  float t = iTime*.6;
+  float sky = uv.y;
+  vec3 pal[5]; pal[0]=vec3(.10,.06,.20); pal[1]=vec3(.30,.10,.35); pal[2]=vec3(.75,.25,.35); pal[3]=vec3(1.,.55,.30); pal[4]=vec3(1.,.85,.45);
+  float s = clamp((1. - sky)*4.2 - .6 + bayer(g)*.9, 0., 4.);
+  vec3 c = pal[int(s)];
+  vec2 sun = vec2(.5, .42);
+  float sd = length((uv - sun)*vec2(res.x/res.y, 1.));
+  if(sd < .12 && fract(uv.y*30. - t*.2) > (sun.y - uv.y)*6. ) c = mix(vec3(1.,.9,.5), vec3(1.,.45,.4), clamp((sun.y + .12 - uv.y)/.24, 0., 1.));
+  float st = step(.997, h(g)) * step(.62, uv.y);
+  c += st*.8*step(.5, fract(iTime*.5 + h(g + 3.)));
+  float m1 = .32 + .12*n1(g.x*.03 + t*.5) + .05*n1(g.x*.11 + t*.5);
+  float m2 = .2 + .08*n1(g.x*.06 + 40. + t) + .03*n1(g.x*.2 + t);
+  if(uv.y < m1) c = vec3(.18,.08,.22);
+  if(uv.y < m2) c = vec3(.08,.04,.12);
+  if(uv.y < .1){ float w = step(.5, fract(g.x*.05 + g.y*.3 + iTime*.8)); c = mix(vec3(.12,.06,.25), vec3(.75,.3,.45), w*step(abs(g.x/res.x - .5), .08 + (.1 - uv.y)*.6)); }
+  o = vec4(c, 1.);
+}
+`;
+
+export const SH_NEON_TUNNEL = `// تونل نئون: حلقه‌های نور که از کنارت رد می‌شوند
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  vec2 m = (iMouse.xy/iResolution.xy - .5)*.25;
+  p += m;
+  float a = atan(p.y, p.x), r = length(p);
+  float z = 1.2/r + iTime*1.6;
+  float rings = smoothstep(0., .05, abs(fract(z) - .5) - .44);
+  float spokes = smoothstep(0., .025, abs(fract(a/6.2832*12. + iTime*.05) - .5) - .475);
+  vec3 c1 = vec3(1.,.2,.7), c2 = vec3(.2,.8,1.);
+  vec3 col = mix(c1, c2, .5 + .5*sin(z*.6))*rings + c2*spokes*.35;
+  col *= smoothstep(0., .5, r)*.9;
+  col += vec3(.6,.2,1.)*.03/(r + .15);
+  o = vec4(col*.8, 1.);
+}
+`;
+
+export const SH_PIXEL_SPACE = `// فضای پیکسلی: سیاره و ستاره‌ها مثل بازی‌های قدیمی
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+void mainImage(out vec4 o, in vec2 fc){
+  float px = max(3., floor(iResolution.y/200.));
+  vec2 g = floor(fc/px), res = floor(iResolution.xy/px);
+  vec2 p = (g - .5*res)/res.y;
+  vec3 c = vec3(.03,.02,.07);
+  for(float l=1.; l<4.; l++){
+    vec2 q = g + vec2(iTime*l*2.5, 0.);
+    vec2 cell = floor(q/(9.*l));
+    float s = step(.93, h(cell + l)) * step(length(mod(q, 9.*l) - 4.5*l), .7);
+    c += vec3(.8,.85,1.)*s*(.35*l);
+  }
+  vec2 pc = p - vec2(.25, .05);
+  float r = length(pc);
+  if(r < .22){
+    float lat = pc.y/.22, lon = pc.x/.22;
+    float band = vn(vec2(lon*2. + iTime*.05, lat*7.));
+    vec3 pl = mix(vec3(.85,.45,.3), vec3(.95,.75,.45), floor(band*3.)/3.);
+    float shade = clamp(dot(normalize(vec3(pc, sqrt(max(0., .0484 - r*r)))), normalize(vec3(-.6,.5,.6))), 0., 1.);
+    pl *= floor((.25 + shade)*4.)/4.;
+    c = pl;
+  }
+  float ring = abs(length(pc*vec2(1., 3.2)) - .33);
+  if(ring < .018 && !(r < .22 && pc.y > 0.)) c = mix(c, vec3(.9,.8,.6), .85);
+  o = vec4(c, 1.);
+}
+`;
+
+/* ---------- for film lovers ---------- */
+export const SH_PROJECTOR = `// نور پروژکتور: پرتو نور در سالن تاریک و ذره‌های غبار
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 uv = fc/iResolution.xy;
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  vec2 src = vec2(.62*iResolution.x/iResolution.y, .45);
+  vec2 d = p - src;
+  float ang = atan(d.y, -d.x);
+  float beam = smoothstep(.16, .0, abs(ang + .08)) * smoothstep(0., .4, -d.x);
+  float flick = .85 + .15*h(vec2(floor(iTime*24.), 1.));
+  vec3 c = vec3(.012,.01,.014);
+  c += vec3(.75,.7,.6)*beam*.22*flick;
+  for(float i=0.; i<60.; i++){
+    vec2 dp = vec2(h(vec2(i,1.))*2.4 - 1.2, h(vec2(i,2.)) - .5);
+    dp += vec2(sin(iTime*.1 + i), cos(iTime*.13 + i*1.7))*.05;
+    vec2 dd = dp - src; float da = atan(dd.y, -dd.x);
+    float inb = smoothstep(.16, .0, abs(da + .08))*smoothstep(0., .4, -dd.x);
+    c += vec3(1.,.95,.85)*inb*.000035/(dot(p - dp, p - dp) + .00002);
+  }
+  vec2 sc = vec2(-.62*iResolution.x/iResolution.y + .05, .33);
+  float screen = step(abs(p.x - sc.x), .06)*step(abs(p.y - sc.y + .33), .38);
+  c += vec3(.5,.55,.65)*screen*.05*flick;
+  c += vec3(.9,.85,.7)*exp(-length(d)*30.)*.6*flick;
+  c += (h(fc + floor(iTime*24.)) - .5)*.03;
+  c *= smoothstep(1.6, .3, length(p));
+  o = vec4(c, 1.);
+}
+`;
+
+export const SH_BOKEH = `// بوکه: نورهای محو گرم، مثل پس‌زمینه‌ی یک صحنه‌ی شبانه در فیلم
+float h1(float n){ return fract(sin(n)*43758.5453); }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  vec3 c = mix(vec3(.04,.025,.03), vec3(.01,.01,.02), fc.y/iResolution.y);
+  for(float i=0.; i<36.; i++){
+    float z = .3 + .7*h1(i*3.7);
+    vec2 pos = vec2(h1(i)*2.4 - 1.2, h1(i*1.3)*1.2 - .6);
+    pos.x += mod(iTime*.01*z + h1(i*5.), 2.4) - 1.2;
+    pos.x = mod(pos.x + 1.2, 2.4) - 1.2;
+    pos.y += sin(iTime*.2*z + i)*.02;
+    float r = .03 + .09*z;
+    float d = length(p - pos);
+    float disc = smoothstep(r, r*.85, d)*(.55 + .45*smoothstep(r*.6, r, d));
+    vec3 hue = mix(vec3(1.,.62,.3), vec3(1.,.85,.55), h1(i*9.));
+    hue = mix(hue, vec3(.45,.6,1.), step(.82, h1(i*11.)));
+    c += hue*disc*.22*(1.2 - z);
+  }
+  c += (fract(sin(dot(fc + iTime, vec2(12.9898,78.233)))*43758.5453) - .5)*.02;
+  o = vec4(c, 1.);
+}
+`;
+
+export const SH_NOIR = SH_RAIN_CITY.replace('// شب بارانی: نورهای محو شهر پشت شیشه', '// نوآر: همان شب بارانی، سیاه‌وسفید و با دانه‌ی فیلم')
+  .replace('  o = vec4(c, 1.);\n}', '  float lum = dot(c, vec3(.3,.59,.11))*1.4;\n  lum += (h(fc + floor(iTime*24.)) - .5)*.05;\n  o = vec4(vec3(lum), 1.);\n}');
+
+/* ---------- for readers and writers ---------- */
+export const SH_CANDLE = `// شمع: شعله‌ای کوچک در تاریکی، با نوری که آرام می‌لرزد
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  vec2 base = vec2(-.35*iResolution.x/iResolution.y, -.22);
+  float t = iTime;
+  float flick = .85 + .1*vn(vec2(t*6., 0.)) + .05*sin(t*13.);
+  vec2 q = p - base;
+  q.x += (vn(vec2(q.y*6. - t*3., t)) - .5)*.02*smoothstep(0., .1, q.y);
+  float flame = smoothstep(.022, .0, length(q*vec2(1., .45) - vec2(0., .035)) - .012);
+  vec3 c = vec3(.02,.012,.01);
+  float glow = exp(-length(p - base - vec2(0., .05))*3.2)*flick;
+  c += vec3(1.,.55,.2)*glow*.5;
+  c += vec3(1.,.8,.45)*flame*flick*1.2;
+  c += vec3(.3,.5,1.)*smoothstep(.012, 0., length(q - vec2(0., .012)))*.4;
+  float body = step(abs(q.x), .03)*step(q.y, -.002)*step(-.25, q.y);
+  c = mix(c, vec3(.85,.78,.65)*(.25 + .6*glow), body);
+  c += (h(fc + t) - .5)*.012;
+  o = vec4(c, 1.);
+}
+`;
+
+export const SH_INK = `// جوهر: ابرهای جوهر که آرام در آب باز می‌شوند
+${NOISE}
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  float t = iTime*.03;
+  vec2 q = vec2(fbm(p*1.5 + t), fbm(p*1.5 - t + 4.));
+  vec2 r = vec2(fbm(p*2. + q*2.2 + vec2(1.7, 9.2) + t*1.5), fbm(p*2. + q*2.2 + vec2(8.3, 2.8) - t));
+  float f = fbm(p*1.8 + r*2.4);
+  vec3 c = mix(vec3(.07,.08,.12), vec3(.2,.24,.38), f);
+  c = mix(c, vec3(.45,.38,.58), smoothstep(.45, .85, f*f*1.6));
+  c = mix(c, vec3(.02,.02,.04), smoothstep(.5, .1, length(r))*.5);
+  c *= smoothstep(1.5, .2, length(p));
+  o = vec4(c, 1.);
+}
+`;
+
+/* ---------- for musicians ---------- */
+export const SH_SOUNDWAVE = `// موج صدا: چند موج نورانی که مثل یک ملودی بالا و پایین می‌روند
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  vec3 c = vec3(.015,.012,.03);
+  for(float i=0.; i<6.; i++){
+    float f = 2. + i*1.3, sp = .8 + i*.35;
+    float amp = (.06 + .03*sin(iTime*.7 + i))*smoothstep(1.1, 0., abs(p.x));
+    float y = amp*sin(p.x*f*3.1416 + iTime*sp + i) + amp*.4*sin(p.x*f*7. - iTime*sp*1.7);
+    float d = abs(p.y - y + (i - 2.5)*.012);
+    vec3 hue = .5 + .5*cos(6.2832*(vec3(0., .33, .67) + i*.12 + iTime*.03));
+    c += hue*.0028/(d + .002)*.35;
+  }
+  o = vec4(1. - exp(-c*1.3), 1.);
+}
+`;
+
+/* ---------- for calm ---------- */
+export const SH_BREATHE = `// نفس بکش: دایره‌ای که با ریتم ۴ ثانیه دم، ۴ نگه داشتن، ۶ بازدم بزرگ و کوچک می‌شود
+void mainImage(out vec4 o, in vec2 fc){
+  vec2 p = (fc - .5*iResolution.xy)/iResolution.y;
+  float t = mod(iTime, 14.);
+  float k = t < 4. ? smoothstep(0., 4., t) : t < 8. ? 1. : 1. - smoothstep(8., 14., t);
+  float R = .12 + .16*k;
+  float d = length(p - vec2(0., .02));
+  vec3 c = mix(vec3(.03,.05,.07), vec3(.02,.03,.05), length(p));
+  c += vec3(.35,.7,.75)*smoothstep(R, R - .006, d)*.12;
+  c += vec3(.5,.85,.9)*smoothstep(.006, 0., abs(d - R))*.35;
+  c += vec3(.3,.6,.7)*exp(-max(d - R, 0.)*9.)*.12*(.5 + .5*k);
+  o = vec4(c, 1.);
+}
+`;

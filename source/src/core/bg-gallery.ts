@@ -4,6 +4,8 @@
 import type { Background } from './state';
 import * as S from '../bg/gallery-shaders';
 import PHOTOS from '../data/bg-photos.json';
+import FLUID from '../bg/html/fluid.html?raw';
+import LIFE from '../bg/html/life.html?raw';
 
 export type GalleryTag = 'space' | 'nature' | 'calm' | 'color' | 'dark' | 'live' | 'photo' | 'art' | 'abstract';
 export const GALLERY_TAGS: [GalleryTag | 'all' | 'moving', string][] = [
@@ -20,6 +22,10 @@ export interface GalleryItem {
   preview?: string;
   /** made by Ora's developer */
   by?: string;
+  /** a ready HTML page (stored as your own background when picked) */
+  html?: string;
+  /** credit for something made by others */
+  credit?: string;
   /** a still picture from a freely licensed collection, downloaded on first use */
   photo?: { by: string; license: string; from: string; url: string };
 }
@@ -49,6 +55,25 @@ export const GALLERY: GalleryItem[] = [
   { id: 'holo', name: 'هولوگرام', line: 'رنگ‌های صدفی که مثل پارچه موج برمی‌دارند.', tags: ['color'], bg: sh(S.SH_HOLO, 15) },
   { id: 'synth', name: 'سینت‌ویو', line: 'خورشید نئونی و زمین شطرنجی دهه‌ی هشتاد.', tags: ['color'], bg: sh(S.SH_SYNTH, 10) },
   { id: 'orbs', name: 'اجرام شناور', line: 'گوی‌های براق که در مه شناورند.', tags: ['color', 'calm'], bg: { kind: 'scene', scene: 'orbs', sceneColor: '#D9B77E', dim: 0 }, preview: 'pv-orbs' },
+  // --- for people who code
+  { id: 'coderain', name: 'باران کد', line: 'ستون‌های کاراکتر سبز که آرام پایین می‌ریزند.', tags: ['dark'], bg: sh(S.SH_CODERAIN, 0) },
+  { id: 'terminal', name: 'ترمینال', line: 'صفحه‌ی سبز قدیمی، خط‌های کد و مکان‌نمایی که چشمک می‌زند.', tags: ['dark'], bg: sh(S.SH_TERMINAL, 0) },
+  { id: 'network', name: 'شبکه', line: 'نقطه‌هایی که به نزدیک‌ترهایشان وصل‌اند؛ نزدیک موس روشن‌تر می‌شوند.', tags: ['dark', 'live'], bg: sh(S.SH_NETWORK, 0) },
+  { id: 'life', name: 'بازی زندگی', line: 'بازی زندگی کانوی: سلول‌ها به دنیا می‌آیند و می‌میرند. موس سلول تازه می‌کارد.', tags: ['dark', 'live'], bg: { kind: 'html', dim: 0 }, html: LIFE },
+  // --- for gamers
+  { id: 'pixelsunset', name: 'غروب پیکسلی', line: 'منظره‌ی ۸ بیتی با خورشید راه‌راه و رنگ‌های محدود.', tags: ['color'], bg: sh(S.SH_PIXEL_SUNSET, 10) },
+  { id: 'neontunnel', name: 'تونل نئون', line: 'حلقه‌های صورتی و آبی که از کنارت رد می‌شوند.', tags: ['color', 'live'], bg: sh(S.SH_NEON_TUNNEL, 15) },
+  { id: 'pixelspace', name: 'فضای پیکسلی', line: 'سیاره‌ی حلقه‌دار و ستاره‌ها، مثل بازی‌های قدیمی.', tags: ['space', 'color'], bg: sh(S.SH_PIXEL_SPACE, 5) },
+  // --- for film lovers
+  { id: 'projector', name: 'نور پروژکتور', line: 'پرتو نور در سالن تاریک و غباری که در آن می‌رقصد.', tags: ['dark', 'calm'], bg: sh(S.SH_PROJECTOR, 0, 24) },
+  { id: 'bokeh', name: 'بوکه', line: 'نورهای محو گرم، مثل پشت صحنه‌ی یک شب در فیلم.', tags: ['calm', 'color'], bg: sh(S.SH_BOKEH, 0) },
+  { id: 'noir', name: 'نوآر', line: 'شب بارانی، سیاه‌وسفید و با دانه‌ی فیلم.', tags: ['dark'], bg: sh(S.SH_NOIR, 0, 24) },
+  // --- for readers, writers, musicians, calm
+  { id: 'candle', name: 'شمع', line: 'شعله‌ای کوچک در تاریکی که آرام می‌لرزد.', tags: ['dark', 'calm'], bg: sh(S.SH_CANDLE, 0, 24) },
+  { id: 'ink', name: 'جوهر', line: 'ابرهای جوهر که آرام در آب باز می‌شوند.', tags: ['calm', 'dark'], bg: sh(S.SH_INK, 0, 24) },
+  { id: 'soundwave', name: 'موج صدا', line: 'موج‌های نورانی که مثل یک ملودی بالا و پایین می‌روند.', tags: ['color'], bg: sh(S.SH_SOUNDWAVE, 0) },
+  { id: 'breathe', name: 'نفس بکش', line: 'دایره‌ای که با ریتم دم (۴ ثانیه)، نگه داشتن (۴) و بازدم (۶) بزرگ و کوچک می‌شود.', tags: ['calm', 'dark'], bg: sh(S.SH_BREATHE, 0, 24) },
+  { id: 'fluid', name: 'مایع رنگی', line: 'مایعی که با حرکت موس رنگ‌ها را می‌چرخاند و گاهی خودش موج برمی‌دارد.', tags: ['color', 'live'], bg: { kind: 'html', dim: 0 }, html: FLUID, credit: 'Pavel Dobryakov · MIT' },
 ];
 
 /** Pictures from the default wallpaper sets of elementary OS, Pop!_OS, KDE Plasma and GNOME — each
@@ -59,6 +84,37 @@ export const PHOTO_ITEMS: GalleryItem[] = (PHOTOS as { id: string; name: string;
   photo: { by: p.by, license: p.license, from: p.from, url: p.url },
 }));
 export const ALL_ITEMS: GalleryItem[] = [...GALLERY, ...PHOTO_ITEMS];
+
+/** «برای تو اگر…»: the standard set for each kind of person — hand-picked ids, plus pictures by tag. */
+export type Persona = 'dev' | 'gamer' | 'film' | 'reader' | 'designer' | 'student' | 'music' | 'calm';
+export const PERSONAS: [Persona, string, string][] = [
+  ['dev', 'برنامه‌نویسی', '⌨'], ['gamer', 'گیمری', '🎮'], ['film', 'اهل فیلمی', '🎬'], ['reader', 'اهل کتاب و نوشتنی', '📖'],
+  ['designer', 'طراح و هنری', '🎨'], ['student', 'درس می‌خوانی', '✎'], ['music', 'اهل موسیقی', '♫'], ['calm', 'دنبال آرامشی', '☾'],
+];
+const PICKS: Record<Persona, string[]> = {
+  dev: ['coderain', 'terminal', 'network', 'life', 'contour', 'quiet', 'neontunnel', 'synth', 'rain', 'charcoal'],
+  gamer: ['pixelsunset', 'neontunnel', 'pixelspace', 'synth', 'gargantua', 'blackhole', 'lava', 'nebula', 'holo', 'fireflies'],
+  film: ['projector', 'bokeh', 'noir', 'gargantua', 'rain', 'sunset', 'mountains', 'starfield', 'aurora'],
+  reader: ['candle', 'ink', 'sand', 'forest', 'quiet', 'rain', 'breath', 'mountains'],
+  designer: ['fluid', 'holo', 'breath', 'contour', 'lava', 'ink', 'nebula', 'synth'],
+  student: ['quiet', 'rain', 'breathe', 'breath', 'forest', 'candle', 'mountains', 'charcoal', 'sand'],
+  music: ['soundwave', 'synth', 'lava', 'holo', 'fireflies', 'aurora', 'neontunnel', 'bokeh', 'fluid'],
+  calm: ['breathe', 'breath', 'waves', 'sunset', 'ripple', 'mountains', 'forest', 'fireflies', 'ink'],
+};
+const PICTURE_RULE: Record<Persona, (t: GalleryTag[]) => boolean> = {
+  dev: (t) => t.includes('abstract') && t.includes('dark'),
+  gamer: (t) => t.includes('art') && (t.includes('space') || t.includes('color')),
+  film: (t) => t.includes('photo') && (t.includes('dark') || t.includes('space')),
+  reader: (t) => t.includes('photo') && t.includes('nature') && t.includes('calm'),
+  designer: (t) => t.includes('abstract'),
+  student: (t) => t.includes('calm') && !t.includes('color'),
+  music: (t) => t.includes('abstract') && t.includes('color'),
+  calm: (t) => t.includes('calm'),
+};
+export function forPersona(p: Persona): GalleryItem[] {
+  const picked = PICKS[p].map((id) => ALL_ITEMS.find((x) => x.id === id)).filter((x): x is GalleryItem => !!x);
+  return [...picked, ...PHOTO_ITEMS.filter((x) => PICTURE_RULE[p](x.tags) && !picked.includes(x))];
+}
 
 /** The prompt to give any AI chat: it asks a few questions, then writes a background Ora can run. */
 export const AI_PROMPT = `تو طراح پس‌زمینه‌ی متحرک برای «اورآ» هستی؛ اورآ صفحه‌ی تب جدید مرورگر است که ساعت، کارها و یک جمله روی پس‌زمینه نشان می‌دهد.
